@@ -1,0 +1,6 @@
+project_id = "econ-studio"
+
+[functions.submissions]
+# Requests use the existing class code / individual teacher-key authentication.
+# Supabase publishable keys are not student or teacher credentials.
+verify_jwt = false
