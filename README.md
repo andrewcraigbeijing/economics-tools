@@ -142,3 +142,9 @@ Open `#diagram-checker` or **Diagram checker**. Students can upload a drawing or
 The image model is **Alibaba Cloud Qwen-VL**, using the mainland-China DashScope API; RWE remains on DeepSeek. Gemini is not required. The public site's photo tools are usable, but live AI feedback needs the Qwen key and a deployed backend URL. No real provider call or mainland-China connectivity has been validated. See [diagram checker deployment](backend/DIAGRAM-CHECKER.md).
 
 For mainland-China hosting, `backend/china-server.mjs` is a zero-dependency Node 22/24 option serving only public app assets and same-origin APIs. It avoids a mandatory GitHub Pages/Cloudflare path; hosting/account/domain/TLS setup and regional testing remain necessary. Google Fonts was removed to eliminate that external frontend dependency. The portable server's quotas require persistent disk and a single process. It does not expose private PDFs, extracted corpus text, `.git` or backend files.
+
+## Submit to teacher
+
+Students can explicitly submit written work, flashcard answers and diagram drawings/photos. The private **Teacher inbox** (`#teacher`) supports viewing, filtering, downloading and deleting submissions. Teacher and class access keys are separate; student labels are self-reported. Local work remains on the student's device after submission, and no AI request is made.
+
+The feature is prepared for the China-hostable Node server, with persistent private storage. It is **not activated on GitHub Pages until a deployed submission endpoint is configured**. The button appears after the frontend rebuild and refresh, but a disconnected form clearly says no work has been sent. Configure `SUBMISSIONS_DATA_DIR`, `STUDENT_CLASS_CODE`, `TEACHER_ACCESS_KEY`, the HTTPS public origin and, for the original link, its allowed origin and public `submissionsApiUrl`. Details: [submission setup and teacher access](backend/SUBMISSIONS.md).

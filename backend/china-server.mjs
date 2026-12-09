@@ -4,6 +4,7 @@ import {readFile,mkdir,writeFile,rename} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {isIP} from 'node:net';
+import {createSubmissionService} from './submissions.mjs';
 import {handleRequest} from './core.mjs';
 import {handleDiagramRequest} from './diagram-check.mjs';
 const project=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
@@ -17,18 +18,19 @@ export async function createChinaServer(config,dependencies={}){
  if(origin.pathname!=='/'||origin.search||origin.hash||origin.username||origin.password||(origin.protocol!=='https:'&&!(origin.protocol==='http:'&&['127.0.0.1','localhost','[::1]'].includes(origin.hostname))))throw new Error('PUBLIC_ORIGIN must be an HTTPS origin (HTTP is allowed only for loopback development).');
  const index=await readFile(path.join(project,'index.html'),'utf8');const assets=new Set(['index.html','style.css',...[...index.matchAll(/<script src="([^"?]+)(?:\?[^"\s]*)?"/g)].map(m=>m[1])]);
  const env={...config,ALLOWED_ORIGINS:origin.origin,DIAGRAM_VISION_PROVIDER:config.DIAGRAM_VISION_PROVIDER||'qwen',RWE_QUOTA:dependencies.quota||persistentQuota(config.QUOTA_DATA_DIR||path.join(project,'backend/.runtime'),config)};
+ const submissions=createSubmissionService({...config,PUBLIC_ORIGIN:origin.origin});
  return http.createServer(async(req,res)=>{try{
   const url=new URL(req.url,origin);const pathname=url.pathname;
-  if(['/api/diagram-check','/api/rwe','/diagram-health','/health'].includes(pathname)){
+  if(['/api/diagram-check','/api/rwe','/diagram-health','/health'].includes(pathname)||pathname==='/api/submissions'||pathname.startsWith('/api/submissions/')){
    const headers=new Headers();for(const [key,value]of Object.entries(req.headers))if(value!==undefined)headers.set(key,Array.isArray(value)?value.join(','):value);
    // Never accept a client-supplied Cloudflare IP header on this standalone server.
    let address=req.socket.remoteAddress||'';if(config.TRUST_LOOPBACK_PROXY==='1'&&['127.0.0.1','::1','::ffff:127.0.0.1'].includes(address)){const forwarded=(req.headers['x-forwarded-for']||'').split(',')[0].trim();if(isIP(forwarded))address=forwarded}headers.set('CF-Connecting-IP',address);
    const request=new Request(new URL(pathname,origin),{method:req.method,headers,...(['GET','HEAD'].includes(req.method)?{}:{body:req,duplex:'half'})});
-   const response=pathname==='/api/diagram-check'||pathname==='/diagram-health'?await handleDiagramRequest(request,env,dependencies):await handleRequest(request,env,dependencies);res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()));return;
+   const response=pathname.startsWith('/api/submissions')?await submissions.handle(request):pathname==='/api/diagram-check'||pathname==='/diagram-health'?await handleDiagramRequest(request,env,dependencies):await handleRequest(request,env,dependencies);res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()));return;
   }
   if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);res.end();return}
   if(pathname==='/rwe-config.js'){
-   const body='window.RWE_CONFIG = '+JSON.stringify({apiUrl:env.DEEPSEEK_API_KEY&&env.TAVILY_API_KEY?origin.origin+'/api/rwe':'',diagramApiUrl:env.DIAGRAM_VISION_API_KEY?origin.origin+'/api/diagram-check':''})+';';res.writeHead(200,{'Content-Type':'application/javascript','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(req.method==='HEAD'?undefined:body);return;
+   const body='window.RWE_CONFIG = '+JSON.stringify({apiUrl:env.DEEPSEEK_API_KEY&&env.TAVILY_API_KEY?origin.origin+'/api/rwe':'',diagramApiUrl:env.DIAGRAM_VISION_API_KEY?origin.origin+'/api/diagram-check':'',submissionsApiUrl:submissions.ready?origin.origin+'/api/submissions':''})+';';res.writeHead(200,{'Content-Type':'application/javascript','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(req.method==='HEAD'?undefined:body);return;
   }
   const name=pathname==='/'?'index.html':pathname.slice(1);if(!assets.has(name)||name.includes('/')||name.includes('\\')){res.writeHead(404);res.end('Not found');return}
   const file=await readFile(path.join(project,name));res.writeHead(200,{'Content-Type':name.endsWith('.js')?'application/javascript':name.endsWith('.css')?'text/css':'text/html','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});res.end(req.method==='HEAD'?undefined:file);
