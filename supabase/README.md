@@ -59,7 +59,7 @@ CLI alternative, on an administrator's trusted computer with Supabase CLI:
 
 ```
 supabase login
-supabase functions deploy submissions --project-ref fvylqvrcgtqoqdyenjce --no-verify-jwt
+supabase functions deploy submissions --remote=fvylqvrcgtqoqdyenjce --no-verify-jwt --yes
 ```
 
 `verify_jwt=false` is intentional: the function implements the existing random

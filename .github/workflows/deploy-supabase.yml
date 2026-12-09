@@ -12,6 +12,6 @@ jobs:
         with:
           version: latest
       - name: Deploy submission function
-        run: supabase functions deploy submissions --project-ref fvylqvrcgtqoqdyenjce --no-verify-jwt
+        run: supabase functions deploy submissions --remote=fvylqvrcgtqoqdyenjce --no-verify-jwt --yes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
