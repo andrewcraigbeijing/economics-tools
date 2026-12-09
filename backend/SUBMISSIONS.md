@@ -33,7 +33,7 @@ Deploy that frontend update. The class code, teacher registry and raw teacher lo
 4. Download a response as JSON (including its embedded image) for your records, or delete the inbox copy. Deletion does not remove the student's own browser copy.
 5. Sign out when done. The teacher key stays in page memory, not browser storage, and is cleared on sign-out/navigation away. Times are displayed in China time.
 
-Students enter their name/code, class, assignment and class code, then press **Load teachers** and choose from the server-provided teacher list. The backend validates the selected active teacher and saves both the stable teacher ID and a display-name snapshot. Identity labels are self-reported; this is not a verified school-account system. Students can load teacher names/IDs with the class code, but cannot list, read or delete submissions. The interface clearly tells students that **all authorised teachers can access their work**; recipient selection organises the inbox, not access permissions. Older submissions with no recipient remain under All/Unassigned.
+Students enter their name/code, class, assignment and class code, then press **Load teachers** and choose from the server-provided teacher list. The backend validates the selected active teacher and saves both the stable teacher ID and a display-name snapshot. Identity labels are self-reported; this is not a verified school-account system. Students can load teacher names/IDs with the class code, but cannot list, read or delete teacher-only submissions. The interface clearly tells students that **all authorised teachers can access their work**; recipient selection organises the inbox, not access permissions. Older submissions with no recipient remain under All/Unassigned.
 
 
 ## Create, share and revoke individual teacher keys
@@ -80,3 +80,16 @@ node tests/multiteacher-browser.cjs
 The browser test expects a local Node server on loopback port 3080 with `PUBLIC_ORIGIN=https://school.example`, test credentials matching the synthetic constants in the test, and an isolated temporary submission directory. It uses a local reverse-proxy fixture rather than contacting a real remote service. Tests verify wrong-code/teacher-auth rejection, durable save and restart, private read/delete, actual text and photo submission, receipt confirmation, escaped student input, download/sign-out/deletion, mobile layout and the unconfigured public-site state. Never use the synthetic test keys for production.
 
 Multi-teacher tests generate disposable random keys, confirm neither stdout nor the registry contains raw keys, and verify student selection, personalised defaults, all-teacher read access, recipient snapshots, rotation/revocation and legacy compatibility. No real teacher login keys have been published or activated by a frontend push.
+
+
+## Peer assessment
+
+The same activity controls also offer **Submit to peers**. Students supply their name/code, class, assignment and class code; no teacher selection is needed. An HTTP 201 receipt returns a random 128-bit review code. Students must copy/keep it and share it privately with classmates; the website does not automatically distribute codes or assign reviewers.
+
+Open **Peer assessment** (`#peers`), enter the class submission code and review code, and read the response or drawing. The response author uses the same process to read feedback. Reviewers submit three required fields: a strength with evidence, a correction/improvement with reasoning, and a specific next step. Feedback is anonymous, limited to 2,000 characters per field and 30 reviews per response. Refresh the response to see new feedback.
+
+Peer endpoints require both codes and never list work or disclose stored student/class names, teacher identifiers or the private submission ID. Names embedded by students in answers/photos are still visible, so the sharing form asks students to remove them. Anyone holding both codes can view the shared response and add feedback: there are no verified student accounts, reviewer assignments, self-review prevention or reviewer identity guarantees. Codes are not placed in public URLs or persisted in browser storage.
+
+Peer work and feedback use the existing private persistent submission storage and atomic write queue. Teachers choose **Peer assessment** or **All submissions** in their inbox to read/download/delete it, including all feedback. Deletion also disables its review code. The peer feature needs the same deployed Node backend and public submissions URL; it needs no AI API key and remains explicitly unavailable when the backend is not connected.
+
+Validation: `node tests/peers.test.mjs` checks code access, redacted responses, restart persistence, feedback validation, teacher access and deletion. `node tests/peers-browser.cjs` starts an isolated local server and tests the full student/teacher browser flow with synthetic data.
