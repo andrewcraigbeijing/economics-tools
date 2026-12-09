@@ -1,0 +1,23 @@
+[Unit]
+Description=Econ Studio private submission backend
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=econ-studio
+Group=econ-studio
+WorkingDirectory=/opt/econ-studio/app
+EnvironmentFile=/etc/econ-studio/server.env
+ExecStart=/usr/bin/node /opt/econ-studio/app/backend/china-server.mjs
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/econ-studio
+
+[Install]
+WantedBy=multi-user.target

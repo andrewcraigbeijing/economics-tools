@@ -1,0 +1,25 @@
+# Replace study.example.cn and certificate paths with your actual domain/certificate.
+# Do not activate until a valid TLS certificate is installed.
+server {
+    listen 80;
+    server_name study.example.cn;
+    return 301 https://study.example.cn$request_uri;
+}
+server {
+    listen 443 ssl;
+    server_name study.example.cn;
+    ssl_certificate /etc/nginx/tls/econ-studio/fullchain.pem;
+    ssl_certificate_key /etc/nginx/tls/econ-studio/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    client_max_body_size 4m;
+    location / {
+        proxy_pass http://127.0.0.1:3080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        # Overwrite rather than append user-provided forwarding headers.
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 120s;
+        add_header X-Content-Type-Options nosniff always;
+    }
+}
