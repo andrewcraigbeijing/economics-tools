@@ -16,7 +16,7 @@ export function persistentQuota(directory,config={}){
 export async function createChinaServer(config,dependencies={}){
  const origin=new URL(config.PUBLIC_ORIGIN||'http://127.0.0.1:3080');
  if(origin.pathname!=='/'||origin.search||origin.hash||origin.username||origin.password||(origin.protocol!=='https:'&&!(origin.protocol==='http:'&&['127.0.0.1','localhost','[::1]'].includes(origin.hostname))))throw new Error('PUBLIC_ORIGIN must be an HTTPS origin (HTTP is allowed only for loopback development).');
- const index=await readFile(path.join(project,'index.html'),'utf8');const assets=new Set(['index.html','style.css',...[...index.matchAll(/<script src="([^"?]+)(?:\?[^"\s]*)?"/g)].map(m=>m[1])]);
+ const index=await readFile(path.join(project,'index.html'),'utf8');const assets=new Set(['index.html','style.css','favicon.svg','favicon-32.png',...[...index.matchAll(/<script src="([^"?]+)(?:\?[^"\s]*)?"/g)].map(m=>m[1])]);
  const env={...config,ALLOWED_ORIGINS:origin.origin,DIAGRAM_VISION_PROVIDER:config.DIAGRAM_VISION_PROVIDER||'qwen',RWE_QUOTA:dependencies.quota||persistentQuota(config.QUOTA_DATA_DIR||path.join(project,'backend/.runtime'),config)};
  const submissions=createSubmissionService({...config,PUBLIC_ORIGIN:origin.origin});
  return http.createServer(async(req,res)=>{try{
@@ -33,7 +33,7 @@ export async function createChinaServer(config,dependencies={}){
    const body='window.RWE_CONFIG = '+JSON.stringify({apiUrl:env.DEEPSEEK_API_KEY&&env.TAVILY_API_KEY?origin.origin+'/api/rwe':'',diagramApiUrl:env.DIAGRAM_VISION_API_KEY?origin.origin+'/api/diagram-check':'',submissionsApiUrl:submissions.ready?origin.origin+'/api/submissions':''})+';';res.writeHead(200,{'Content-Type':'application/javascript','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(req.method==='HEAD'?undefined:body);return;
   }
   const name=pathname==='/'?'index.html':pathname.slice(1);if(!assets.has(name)||name.includes('/')||name.includes('\\')){res.writeHead(404);res.end('Not found');return}
-  const file=await readFile(path.join(project,name));res.writeHead(200,{'Content-Type':name.endsWith('.js')?'application/javascript':name.endsWith('.css')?'text/css':'text/html','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});res.end(req.method==='HEAD'?undefined:file);
+  const file=await readFile(path.join(project,name));res.writeHead(200,{'Content-Type':name.endsWith('.js')?'application/javascript':name.endsWith('.css')?'text/css':name.endsWith('.svg')?'image/svg+xml':name.endsWith('.png')?'image/png':'text/html','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});res.end(req.method==='HEAD'?undefined:file);
  }catch{res.writeHead(503,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify({error:'The service is temporarily unavailable.'}))}});
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
