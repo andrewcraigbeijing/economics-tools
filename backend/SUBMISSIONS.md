@@ -11,10 +11,11 @@ Add these values in your hosting provider's secure process/secret settings, not 
 - `PUBLIC_ORIGIN`: your backend/website HTTPS origin, for example `https://study.example.cn`.
 - `SUBMISSIONS_DATA_DIR`: an absolute private persistent directory, for example `/var/lib/econ-studio/submissions`, outside the public checkout. The server process must be able to write to it. Use persistent disk, not a temporary Cloud workspace.
 - `STUDENT_CLASS_CODE`: a separate randomly chosen class submission code, at least 8 characters (a longer random code is recommended). Share this with students.
-- `TEACHER_ACCESS_KEY`: a private random access key of at least 24 characters, different from the class code. Do not share it with students. It is the password-like key used to open the inbox, not a paid API key.
+- `TEACHER_REGISTRY_FILE`: an absolute private path to `teachers.json`, created by the account setup command below. Each teacher has a separate login key; the registry stores only key hashes.
+- Optional `TEACHER_ACCESS_KEY`: the legacy single-teacher key, or a separate site-owner fallback when a named registry is configured. It must be private, at least 24 characters and different from the class code. New staff should receive individual keys instead of sharing it.
 - `SUBMISSION_ALLOWED_ORIGINS`: when keeping the existing GitHub Pages link, include `https://andrewcraigbeijing.github.io`. Origins have no path or trailing slash. This is in addition to `PUBLIC_ORIGIN`.
 
-Restart the Node server after setting configuration or deploying code. Use HTTPS via the reverse proxy described in `DIAGRAM-CHECKER.md`. The default listening address remains loopback. No real credentials, remote host or deployed collection service were supplied during implementation.
+Restart the Node server after setting configuration or deploying code. Use HTTPS via the reverse proxy described in `DIAGRAM-CHECKER.md`. The default listening address remains loopback. No real teacher roster, remote host or deployed collection service was supplied during implementation. Tests use temporary synthetic teacher accounts.
 
 When all settings are present, the Node server's dynamic `/rwe-config.js` supplies its public `submissionsApiUrl` automatically to the self-hosted frontend. To keep using the existing GitHub Pages website, also set **only the public URL** in the tracked `rwe-config.js`:
 
@@ -22,17 +23,42 @@ When all settings are present, the Node server's dynamic `/rwe-config.js` suppli
 submissionsApiUrl: 'https://your-backend.example.cn/api/submissions'
 ```
 
-Deploy that frontend update. The class code and teacher access key never belong in this public configuration. Until a URL is configured, the button is visible but the form says **not connected yet**, disables sending, and never claims the work was submitted. A successful send is shown only after an HTTP 201 receipt with a server-generated ID.
+Deploy that frontend update. The class code, teacher registry and raw teacher login keys never belong in this public configuration. Until a URL is configured, the button is visible but the form says **not connected yet**, disables sending, and never claims the work was submitted. A successful send is shown only after an HTTP 201 receipt with a server-generated ID.
 
 ## Teacher workflow
 
 1. Open the same website with `#teacher` at the end, or choose **Teacher inbox** in the navigation.
-2. Enter the `TEACHER_ACCESS_KEY` configured on your server.
-3. Filter by student, class, assignment or topic and open a response. Drawings/photos are displayed beside any notes.
+2. Enter your individual teacher login key from your private handout. The server identifies your teacher name.
+3. The default view is **Sent to me**. Switch to **All submissions**, a named teacher, or **Unassigned / older work**; also search by student, class, assignment or topic. Every active teacher can read/download/delete all submissions, regardless of selected recipient. Drawings/photos are displayed beside any notes.
 4. Download a response as JSON (including its embedded image) for your records, or delete the inbox copy. Deletion does not remove the student's own browser copy.
 5. Sign out when done. The teacher key stays in page memory, not browser storage, and is cleared on sign-out/navigation away. Times are displayed in China time.
 
-Students enter their name/code, class, assignment and class submission code each time. Identity labels are self-reported; this is a single-teacher inbox with a shared class code, not a verified school-account system. Students cannot list, read or delete submissions using that code. Only the teacher access key authorises inbox access.
+Students enter their name/code, class, assignment and class code, then press **Load teachers** and choose from the server-provided teacher list. The backend validates the selected active teacher and saves both the stable teacher ID and a display-name snapshot. Identity labels are self-reported; this is not a verified school-account system. Students can load teacher names/IDs with the class code, but cannot list, read or delete submissions. The interface clearly tells students that **all authorised teachers can access their work**; recipient selection organises the inbox, not access permissions. Older submissions with no recipient remain under All/Unassigned.
+
+
+## Create, share and revoke individual teacher keys
+
+Run the setup command on your trusted server or private workstation, outside the public checkout. Supply the real display names students should see. For example (replace the illustrative names and private directory):
+
+```sh
+node scripts/manage-teachers.mjs --directory /var/lib/econ-studio/teacher-accounts \
+  --add "Ms Chen" --add "Mr Wang"
+```
+
+It creates `teachers.json` with stable IDs and SHA-256 hashes of cryptographically random login keys. Raw keys are written only to owner-readable files in `private-keys/`; they are not printed. It refuses to generate credentials inside the repository. Set `TEACHER_REGISTRY_FILE` to this registry path and restart the Node server. Keep the whole directory private and back it up securely; it is not a website asset.
+
+Give **each teacher only their own handout/key**, plus the website's `#teacher` link, through a private channel. Do not post keys in chat, GitHub, public pages or student channels. Share the class submission code with students separately. Teachers do not need each other's login keys to view all submissions.
+
+To add a teacher, rerun with another `--add "Display Name"`. Existing IDs/keys are preserved and duplicate names are rejected. To replace a lost/compromised key or disable a teacher, use the ID in the registry/handout:
+
+```sh
+node scripts/manage-teachers.mjs --directory /var/lib/econ-studio/teacher-accounts --rotate TEACHER_ID
+node scripts/manage-teachers.mjs --directory /var/lib/econ-studio/teacher-accounts --disable TEACHER_ID
+```
+
+Restart the server after each registry change; rotation keeps the same ID and filing history, while invalidating the prior key. Disabled teachers disappear from the student picker and cannot log in; their old submissions remain accessible to active teachers. Only one administrator should update the registry at a time. This is server-side account provisioning, not a public teacher self-registration form.
+
+A previous deployment using only `TEACHER_ACCESS_KEY` still works as a single-teacher setup; its default display name is Teacher (`TEACHER_DISPLAY_NAME` can change that). Single-teacher API clients may omit the recipient for compatibility. With multiple active accounts, a selected teacher is required.
 
 ## Storage and limits
 
@@ -46,7 +72,11 @@ A network timeout means receipt is uncertain; the student is told to ask the tea
 
 ```sh
 node tests/submissions.test.mjs
+node tests/teacher-accounts.test.mjs
 node tests/submissions-browser.cjs
+node tests/multiteacher-browser.cjs
 ```
 
 The browser test expects a local Node server on loopback port 3080 with `PUBLIC_ORIGIN=https://school.example`, test credentials matching the synthetic constants in the test, and an isolated temporary submission directory. It uses a local reverse-proxy fixture rather than contacting a real remote service. Tests verify wrong-code/teacher-auth rejection, durable save and restart, private read/delete, actual text and photo submission, receipt confirmation, escaped student input, download/sign-out/deletion, mobile layout and the unconfigured public-site state. Never use the synthetic test keys for production.
+
+Multi-teacher tests generate disposable random keys, confirm neither stdout nor the registry contains raw keys, and verify student selection, personalised defaults, all-teacher read access, recipient snapshots, rotation/revocation and legacy compatibility. No real teacher login keys have been published or activated by a frontend push.

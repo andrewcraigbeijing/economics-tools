@@ -148,3 +148,9 @@ For mainland-China hosting, `backend/china-server.mjs` is a zero-dependency Node
 Students can explicitly submit written work, flashcard answers and diagram drawings/photos. The private **Teacher inbox** (`#teacher`) supports viewing, filtering, downloading and deleting submissions. Teacher and class access keys are separate; student labels are self-reported. Local work remains on the student's device after submission, and no AI request is made.
 
 The feature is prepared for the China-hostable Node server, with persistent private storage. It is **not activated on GitHub Pages until a deployed submission endpoint is configured**. The button appears after the frontend rebuild and refresh, but a disconnected form clearly says no work has been sent. Configure `SUBMISSIONS_DATA_DIR`, `STUDENT_CLASS_CODE`, `TEACHER_ACCESS_KEY`, the HTTPS public origin and, for the original link, its allowed origin and public `submissionsApiUrl`. Details: [submission setup and teacher access](backend/SUBMISSIONS.md).
+
+### Multiple teachers
+
+Teachers can have individual private login keys. Students load the teacher roster using the class submission code and select a recipient. Each teacher’s inbox defaults to **Sent to me**, with **All submissions** and per-teacher filters; every active teacher can still access all submitted work. Recipient selection is filing, not a privacy boundary. Older unassigned work remains accessible.
+
+Use `scripts/manage-teachers.mjs` to issue private handouts, add accounts, rotate keys or disable accounts; set the backend’s `TEACHER_REGISTRY_FILE` and restart. The script refuses to write keys inside this repository. See [account setup and sharing instructions](backend/SUBMISSIONS.md). The frontend push does not create or activate a real staff roster: real display names, private account provisioning and backend deployment are still required.
