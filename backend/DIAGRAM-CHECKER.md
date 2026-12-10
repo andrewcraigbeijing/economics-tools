@@ -22,6 +22,16 @@ https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions
 
 The default model is `qwen3-vl-235b-a22b-instruct`, as demonstrated in the official [Qwen multimodal API example](https://github.com/QwenLM/Qwen2.5-VL#try-qwen3-vl-235b-a22-with-api). `DIAGRAM_VISION_MODEL` can select another available Qwen image-capable model. Verify availability, pricing and actual image support in the chosen account. Compatibility with the Chat Completions wire format does not mean an OpenAI service or key is used.
 
+## Run a pilot on Econ Studio’s Supabase project
+
+1. Sign in to mainland Alibaba Cloud Model Studio, activate the service if prompted, and confirm the selected model’s availability and pricing before using it. In the Beijing region, create a Model Studio API key from **API Keys**. Use a DashScope model key for the mainland endpoint.
+2. Save the key in **Supabase → Edge Functions → Secrets** as `DIAGRAM_VISION_API_KEY`. Optionally set `DIAGRAM_VISION_MODEL` to another supported Qwen vision model. The function uses the existing `STUDENT_CLASS_CODE` and `SUBMISSION_ALLOWED_ORIGINS` secrets.
+3. In **Supabase → SQL Editor → New query**, run [the diagram usage migration](../supabase/migrations/202612100001_diagram_usage.sql). It creates a private table and function to reserve reviews. It stores only a daily count.
+4. In **GitHub → Actions → Deploy Supabase diagram checker**, start a new run on `main`. The workflow uses `SUPABASE_ACCESS_TOKEN` in GitHub Actions secrets. If it has expired, replace it with a project-scoped token that can deploy Edge Functions. Deploying the function does not call Qwen.
+5. Open the [diagram health endpoint](https://fvylqvrcgtqoqdyenjce.supabase.co/functions/v1/diagram-check/health). `ready: true` confirms configuration and access to the quota table. Set `supabase.diagramEnabled` to `true` in `rwe-config.js` to publish the trial and review one anonymised diagram using the existing class code. Check the result and the Alibaba usage console before inviting students. Test on the school network as part of the trial.
+
+The pilot allows 10 review attempts across the site per calendar day in China. Each valid request reserves a slot before calling Qwen. Provider failures still count, since the provider may have processed a request. This caps the number of attempts. Check Alibaba’s usage separately to track cost. The class code stays between the browser and Supabase. Qwen receives the diagram, its intended task, course level and reference checklist.
+
 ## China-hostable website and backend
 
 Qwen is a mainland-China service option; it does not make GitHub Pages or Cloudflare reliable in China. A portable, dependency-free Node server is included so the **whole site and API can be hosted together** on a suitable China-hosted server, for example Alibaba Cloud ECS. Google Fonts was removed; frontend assets now load locally with system-font fallbacks.

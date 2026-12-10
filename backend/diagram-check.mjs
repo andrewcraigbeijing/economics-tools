@@ -41,7 +41,7 @@ export async function handleDiagramRequest(request,env,dependencies={}){
  const origin=request.headers.get('Origin'),allowed=(env.ALLOWED_ORIGINS||'').split(',').map(s=>s.trim()).filter(Boolean);
  const cors=allowed.includes(origin)?{'Access-Control-Allow-Origin':origin,Vary:'Origin'}:{};
  const reply=(body,status=200,extra={})=>Response.json(body,{status,headers:{...cors,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...extra}});
- const configured=env.DIAGRAM_VISION_PROVIDER==='qwen'&&Boolean(env.DIAGRAM_VISION_API_KEY&&env.RWE_QUOTA&&allowed.length);
+ const configured=env.DIAGRAM_VISION_PROVIDER==='qwen'&&Boolean(env.DIAGRAM_VISION_API_KEY&&(dependencies.reserveQuota||env.RWE_QUOTA)&&allowed.length);
  if(new URL(request.url).pathname==='/diagram-health'&&request.method==='GET')return reply({ready:configured});
  if(!origin||!allowed.includes(origin))return reply({error:'This website is not allowed to use the image checker.'},403);
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...cors,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600'}});
@@ -49,16 +49,22 @@ export async function handleDiagramRequest(request,env,dependencies={}){
  if(!configured)return reply({error:'AI photo feedback is not connected yet. You can still compare your image with the model checklist.',code:'not_configured'},503);
  try{
   const input=validateDiagramInput(await readPhotoBody(request));
-  const ip=request.headers.get('CF-Connecting-IP');if(!ip)throw new PublicError(503,'identity','Client identification is unavailable.');
-  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(new Date().toISOString().slice(0,10)+'|'+ip));
-  const client=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
-  const quota=env.RWE_QUOTA.get(env.RWE_QUOTA.idFromName('global'));const permit=await quota.fetch('https://quota/reserve',{method:'POST',body:JSON.stringify({client})});
+  const model=env.DIAGRAM_VISION_MODEL||'qwen3-vl-235b-a22b-instruct';if(!/^[A-Za-z0-9._-]+$/.test(model))throw new PublicError(503,'config','The vision model configuration needs attention.');
+  const permit=await (dependencies.reserveQuota?dependencies.reserveQuota():reserveDiagramQuota(request,env));
   if(permit.status===429)return reply({error:'The shared AI allowance has been reached. Use the model checklist or try later.'},429,{'Retry-After':permit.headers.get('Retry-After')||'3600'});
   if(!permit.ok)throw new PublicError(503,'quota','The image checker is temporarily unavailable.');
-  const model=env.DIAGRAM_VISION_MODEL||'qwen3-vl-235b-a22b-instruct';if(!/^[A-Za-z0-9._-]+$/.test(model))throw new PublicError(503,'config','The vision model configuration needs attention.');
   const fetcher=dependencies.fetch||fetch;
   const result=await fetcher('https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${env.DIAGRAM_VISION_API_KEY}`},body:JSON.stringify({...visionRequest(input),model}),signal:AbortSignal.timeout(90000)});
   if(!result.ok)throw new PublicError(result.status===429?429:502,'provider','The vision service is unavailable. Try later or use the model checklist.');
   return reply(validateDiagramFeedback(await result.json()));
  }catch(e){if(e instanceof PublicError)return reply({error:e.message,code:e.code},e.status);return reply({error:e?.name==='TimeoutError'?'The photo review timed out. Try a smaller or clearer image.':'The photo review failed. Use the model checklist or try later.'},502)}
+}
+
+async function reserveDiagramQuota(request,env){
+ const ip=request.headers.get('CF-Connecting-IP');
+ if(!ip)throw new PublicError(503,'identity','Client identification is unavailable.');
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(new Date().toISOString().slice(0,10)+'|'+ip));
+ const client=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+ const quota=env.RWE_QUOTA.get(env.RWE_QUOTA.idFromName('global'));
+ return quota.fetch('https://quota/reserve',{method:'POST',body:JSON.stringify({client})});
 }

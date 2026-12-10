@@ -4,3 +4,7 @@ project_id = "econ-studio"
 # Requests use the existing class code / individual teacher-key authentication.
 # Supabase publishable keys are not student or teacher credentials.
 verify_jwt = false
+
+[functions.diagram-check]
+# Each paid review requires the existing student class code.
+verify_jwt = false

@@ -1,10 +1,26 @@
 /* Photos stay in memory until the student explicitly submits to an enabled backend. */
 const diagramCheckState={image:null,task:'',diagramId:'other',pending:null,revision:0,photoRevision:0};
-function diagramCheckEndpoint(){try{const u=new URL(window.RWE_CONFIG?.diagramApiUrl||'');return u.protocol==='https:'&&u.pathname==='/api/diagram-check'&&!u.username&&!u.password?u.href:''}catch{return ''}}
+function diagramCheckEndpoint() {
+ const config = window.RWE_CONFIG || {};
+ try {
+  const endpoint = new URL(config.supabase?.diagramEnabled
+   ? new URL('/functions/v1/diagram-check', config.supabase.url)
+   : config.diagramApiUrl);
+  if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) return '';
+  const path = config.supabase?.diagramEnabled ? '/functions/v1/diagram-check' : '/api/diagram-check';
+  return endpoint.pathname === path ? endpoint.href : '';
+ } catch {
+  return '';
+ }
+}
 function stopDiagramReview(){diagramCheckState.pending?.abort();diagramCheckState.pending=null}
 function diagramChecker(){
+ const endpoint = diagramCheckEndpoint();
+ const supabase = window.RWE_CONFIG?.supabase;
+ const usesClassCode = Boolean(endpoint && supabase?.diagramEnabled);
  const state=diagramCheckState;const available=EconDiagramCards.decks.filter(c=>!c.level||courseLevel()==='HL');if(!available.some(c=>c.id===state.diagramId))state.diagramId='other';
- app.innerHTML=intro('A second look at your diagram.','Photograph or upload your drawing, describe what you intended, and ask AI to flag obvious errors. Feedback is a study aid, not an IB mark.')+`<div class="checker-layout"><section class="panel"><label for="checker-diagram">What are you trying to draw?</label><select id="checker-diagram"><option value="other">Other / describe the task below</option>${available.map(d=>`<option value="${d.id}">${esc(d.title)}${d.level?' · HL':''}</option>`).join('')}</select><label for="checker-task">Question or intended diagram</label><textarea id="checker-task" rows="3" maxlength="1500" placeholder="For example: Show a tax reducing consumption of sugary drinks, including the consumer price, producer price and tax wedge."></textarea><div class="photo-controls"><label class="file-button">Upload drawing<input id="checker-upload" type="file" accept="image/jpeg,image/png,image/webp"></label><label class="file-button">Take a photo<input id="checker-camera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label></div><p class="saved">JPG, PNG or WebP up to 10 MB. Convert HEIC first. Include the full diagram and all labels in good light. Photograph only the diagram; leave names and faces out.</p><div id="checker-preview" class="checker-preview"></div><div class="controls"><button id="checker-rotate" class="secondary">Rotate photo</button><button id="checker-remove" class="secondary">Remove photo</button></div><p id="checker-image-status" class="saved" role="status"></p><p class="saved">${diagramCheckEndpoint()?'Only when you press Send, this image, task and '+courseLevel()+' level go to the backend and Alibaba Cloud Qwen-VL for review. They are not sent to RWE Genie, DeepSeek or web search.':'AI photo feedback is not connected yet. You can prepare a photo and use the model checklist below; no image will be sent.'} The photo is held in this tab’s memory, not saved in browser storage.</p><button id="checker-submit">Send photo for AI feedback</button><button id="checker-cancel" class="secondary" hidden>Cancel review</button><p id="checker-status" class="saved" role="status"></p></section><section><div class="panel"><span class="eyebrow">WHAT THE CHECKER LOOKS FOR</span><h3>Economic relationships, not artistic style.</h3><ul class="steps"><li>Readable axes and appropriate units.</li><li>Curve names and the direction of a shift.</li><li>Equilibrium points and relevant projections.</li><li>Welfare areas when the task requires them.</li></ul><p>Faint handwriting or cropped labels should lead to a request for a clearer photo, not a guessed error. You should still check the feedback against your course material.</p><div id="checker-model"></div></div><div id="checker-results" class="practice-space" aria-live="polite"></div></section></div>`;
+ app.innerHTML=intro('A second look at your diagram.','Photograph or upload your drawing, describe what you intended, and ask AI to flag obvious errors. Feedback is a study aid, not an IB mark.')+`<div class="checker-layout"><section class="panel"><label for="checker-diagram">What are you trying to draw?</label><select id="checker-diagram"><option value="other">Other / describe the task below</option>${available.map(d=>`<option value="${d.id}">${esc(d.title)}${d.level?' · HL':''}</option>`).join('')}</select><label for="checker-task">Question or intended diagram</label><textarea id="checker-task" rows="3" maxlength="1500" placeholder="For example: Show a tax reducing consumption of sugary drinks, including the consumer price, producer price and tax wedge."></textarea><div class="photo-controls"><label class="file-button">Upload drawing<input id="checker-upload" type="file" accept="image/jpeg,image/png,image/webp"></label><label class="file-button">Take a photo<input id="checker-camera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label></div><p class="saved">JPG, PNG or WebP up to 10 MB. Convert HEIC first. Include the full diagram and all labels in good light. Photograph only the diagram; leave names and faces out.</p><div id="checker-preview" class="checker-preview"></div><div class="controls"><button id="checker-rotate" class="secondary">Rotate photo</button><button id="checker-remove" class="secondary">Remove photo</button></div><p id="checker-image-status" class="saved" role="status"></p><p class="saved">${diagramCheckEndpoint()?'Only when you press Send, this image, task and '+courseLevel()+' level go to the backend and Alibaba Cloud Qwen-VL for review. Leave personal details out of the task and photo.':'AI photo feedback is not connected yet. You can prepare a photo and use the model checklist below; no image will be sent.'} The photo is held in this tab’s memory, not saved in browser storage.</p>${usesClassCode?'<label for="checker-class-code">Class submission code</label><input id="checker-class-code" type="password" autocomplete="off" maxlength="256" aria-describedby="checker-code-help"><p id="checker-code-help" class="saved">Use the same code you use to submit work to your teacher.</p>':''}<button id="checker-submit">Send photo for AI feedback</button><button id="checker-cancel" class="secondary" hidden>Cancel review</button><p id="checker-status" class="saved" role="status"></p></section><section><div class="panel"><span class="eyebrow">WHAT THE CHECKER LOOKS FOR</span><h3>Economic relationships, not artistic style.</h3><ul class="steps"><li>Readable axes and appropriate units.</li><li>Curve names and the direction of a shift.</li><li>Equilibrium points and relevant projections.</li><li>Welfare areas when the task requires them.</li></ul><p>Faint handwriting or cropped labels should lead to a request for a clearer photo, not a guessed error. You should still check the feedback against your course material.</p><div id="checker-model"></div></div><div id="checker-results" class="practice-space" aria-live="polite"></div></section></div>`;
+ const classCode = document.querySelector('#checker-class-code');
  const root=document.querySelector('.checker-layout'),input=document.querySelector('#checker-task'),select=document.querySelector('#checker-diagram'),status=document.querySelector('#checker-status'),imageStatus=document.querySelector('#checker-image-status'),submit=document.querySelector('#checker-submit'),cancel=document.querySelector('#checker-cancel');let loading=false;
  select.value=state.diagramId;input.value=state.task;
  function showImage(){document.querySelector('#checker-preview').innerHTML=state.image?`<img src="${state.image.url}" alt="Your diagram photo ready for review">`:'<p>No photo selected yet.</p>';document.querySelector('#checker-rotate').disabled=!state.image||loading;document.querySelector('#checker-remove').disabled=!state.image||loading;document.querySelector('#checker-upload').disabled=loading;document.querySelector('#checker-camera').disabled=loading;submit.disabled=!diagramCheckEndpoint()||!state.image||loading||Boolean(state.pending)}
@@ -16,7 +32,62 @@ function diagramChecker(){
  async function upload(event){const file=event.target.files?.[0];event.target.value='';if(!file)return;changed();if(!['image/jpeg','image/png','image/webp'].includes(file.type)){imageStatus.textContent='Use a JPG, PNG or WebP photo. Convert HEIC first.';return}if(file.size>10*1024*1024){imageStatus.textContent='This photo is over 10 MB. Choose a smaller image.';return}const version=++state.photoRevision;loading=true;showImage();imageStatus.textContent='Preparing photo…';try{const image=await decode(file);if(image.naturalWidth*image.naturalHeight>32000000)throw new Error('The photo dimensions are too large. Resize it first.');const prepared=encode(image);if(!root.isConnected||version!==state.photoRevision)return;state.image=prepared;imageStatus.textContent=`Photo ready · ${prepared.width} × ${prepared.height}. Nothing has been sent.`}catch(e){if(root.isConnected)imageStatus.textContent=e.message}finally{if(root.isConnected){loading=false;showImage()}}}
  document.querySelector('#checker-upload').onchange=upload;document.querySelector('#checker-camera').onchange=upload;document.querySelector('#checker-remove').onclick=()=>{state.photoRevision++;changed();state.image=null;imageStatus.textContent='Photo removed from this tab.';showImage()};document.querySelector('#checker-rotate').onclick=async()=>{changed();const version=++state.photoRevision;loading=true;showImage();try{const image=await decode(await (await fetch(state.image.url)).blob());const rotated=encode(image,true);if(root.isConnected&&version===state.photoRevision){state.image=rotated;imageStatus.textContent='Photo rotated. Nothing has been sent.'}}catch(e){if(root.isConnected)imageStatus.textContent=e.message}finally{if(root.isConnected){loading=false;showImage()}}};
  cancel.onclick=()=>{changed();status.textContent='Review cancelled. Your photo is still available.'};
- submit.onclick=async()=>{if(!diagramCheckEndpoint()||!state.image||state.pending)return;if(state.task.trim().length<8){status.textContent='Describe the question or intended diagram before sending.';input.focus();return}const controller=new AbortController();state.pending=controller;const version=state.revision;showImage();cancel.hidden=false;status.textContent='Reviewing the photo. This may take a minute…';const timer=setTimeout(()=>controller.abort(),100000);try{const response=await fetch(diagramCheckEndpoint(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({context:state.task,diagramId:state.diagramId,level:courseLevel(),image:{mimeType:state.image.mimeType,data:state.image.data}}),signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});const feedback=await response.json();if(!response.ok)throw new Error(feedback.error||'The review could not complete.');if(!root.isConnected||state.pending!==controller||version!==state.revision)return;renderDiagramFeedback(document.querySelector('#checker-results'),feedback);status.textContent='Feedback ready. Check each suggestion against the original question.'}catch(e){if(root.isConnected&&state.pending===controller)status.textContent=e.name==='AbortError'?'The review timed out. Try a clearer or smaller photo.':e.message}finally{clearTimeout(timer);if(state.pending===controller){state.pending=null;if(root.isConnected){cancel.hidden=true;showImage()}}}};
+ submit.onclick = async () => {
+  if (!endpoint || !state.image || state.pending) return;
+  if (state.task.trim().length < 8) {
+   status.textContent = 'Describe the question or intended diagram before sending.';
+   input.focus();
+   return;
+  }
+  const headers = { 'Content-Type': 'application/json' };
+  if (usesClassCode) {
+   if (classCode.value.length < 8) {
+    status.textContent = 'Enter your class submission code before sending.';
+    classCode.focus();
+    return;
+   }
+   headers['X-Class-Code'] = classCode.value;
+   if (supabase.publishableKey) headers.apikey = supabase.publishableKey;
+  }
+  const controller = new AbortController();
+  state.pending = controller;
+  const version = state.revision;
+  showImage();
+  cancel.hidden = false;
+  status.textContent = 'Reviewing the photo. This may take a minute…';
+  const timer = setTimeout(() => controller.abort(), 100000);
+  try {
+   const { mimeType, data } = state.image;
+   const response = await fetch(endpoint, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ context: state.task, diagramId: state.diagramId, level: courseLevel(), image: { mimeType, data } }),
+    signal: controller.signal,
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer'
+   });
+   const feedback = await response.json().catch(() => null);
+   if (!response.ok) throw new Error(feedback?.error || 'The review could not complete.');
+   if (!root.isConnected || state.pending !== controller || version !== state.revision) return;
+   renderDiagramFeedback(document.querySelector('#checker-results'), feedback);
+   status.textContent = 'Feedback ready. Check each suggestion against the original question.';
+  } catch (error) {
+   if (root.isConnected && state.pending === controller) {
+    status.textContent = error.name === 'AbortError'
+     ? 'The review timed out. Try a clearer or smaller photo.'
+     : error instanceof TypeError ? 'Could not connect to the diagram checker. Try again later.' : error.message;
+   }
+  } finally {
+   clearTimeout(timer);
+   if (state.pending === controller) {
+    state.pending = null;
+    if (root.isConnected) {
+     cancel.hidden = true;
+     showImage();
+    }
+   }
+  }
+ };
  showImage();model();
 }
 function renderDiagramFeedback(target,data){

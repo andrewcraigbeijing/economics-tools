@@ -5,7 +5,8 @@ window.RWE_CONFIG = {
   supabase: {
     url: 'https://fvylqvrcgtqoqdyenjce.supabase.co',
     publishableKey: 'sb_publishable_vnAKOOjQ6UGRaKh9tPYUDA_LuVSrpwE',
-    submissionsEnabled: true // Deployed function health check confirmed by project owner.
+    submissionsEnabled: true, // Deployed function health check confirmed by project owner.
+    diagramEnabled: false // Enable after the Supabase and Qwen pilot is ready.
   },
   submissionsApiUrl: '' // https://<teacher-backend>/api/submissions; never put class/teacher secrets here
 };
