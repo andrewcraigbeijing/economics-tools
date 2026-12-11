@@ -7,8 +7,7 @@ const endpoint = 'https://project.supabase.co/functions/v1/rwe';
 const config = {
   SUPABASE_URL: 'https://project.supabase.co',
   SUPABASE_SERVICE_ROLE_KEY: 'synthetic-service-credential',
-  DEEPSEEK_API_KEY: 'synthetic-deepseek-credential',
-  STUDENT_CLASS_CODE: 'synthetic-class-code'
+  DEEPSEEK_API_KEY: 'synthetic-deepseek-credential'
 };
 const source = 'https://research.example.org/indirect-tax';
 const example = {
@@ -18,15 +17,15 @@ const example = {
   evaluation: 'The effect on consumption depends on elasticity.',
   sources: [{ url: source }, { url: 'https://made-up.example.org/citation' }]
 };
-function request(code = config.STUDENT_CLASS_CODE) {
+function request(website = origin) {
   return new Request(endpoint, {
     method: 'POST',
-    headers: { Origin: origin, 'Content-Type': 'application/json', 'X-Class-Code': code },
+    headers: { Origin: website, 'Content-Type': 'application/json' },
     body: JSON.stringify({ query: 'Find an example of a sugary drinks tax.', level: 'SL' })
   });
 }
 
-test('Live search uses only the confirmed source links from DeepSeek and sends no class code to the provider', async () => {
+test('Guests can search without a class code and receive only confirmed source links from DeepSeek', async () => {
   const calls = [];
   const handler = createSupabaseRweHandler(config, { fetch: async (url, options) => {
     calls.push(url);
@@ -36,7 +35,6 @@ test('Live search uses only the confirmed source links from DeepSeek and sends n
     assert.deepEqual(body.tools, [{ type: 'deepseek_web_search' }]);
     assert.equal(body.model, 'deepseek-flash');
     assert.equal(options.headers.Authorization, 'Bearer ' + config.DEEPSEEK_API_KEY);
-    assert.ok(!options.body.includes(config.STUDENT_CLASS_CODE));
     return Response.json({ choices: [{ finish_reason: 'stop', message: {
       content: JSON.stringify({ examples: [example], limitations: 'One example found.' }),
       annotations: [{ type: 'url_citation', url_citation: { title: 'Research article', url: source } }]
@@ -51,13 +49,13 @@ test('Live search uses only the confirmed source links from DeepSeek and sends n
   assert.deepEqual(result.examples[0].sources, [{ title: 'Research article', url: source }]);
 });
 
-test('Wrong class codes and exhausted quotas stop before paid search', async () => {
+test('Requests from other websites and exhausted quotas stop before paid search', async () => {
   let calls = 0;
   const handler = createSupabaseRweHandler(config, { fetch: async () => {
     calls++;
     return Response.json(false);
   }});
-  assert.equal((await handler(request('incorrect-code'))).status, 403);
+  assert.equal((await handler(request('https://elsewhere.example'))).status, 403);
   assert.equal(calls, 0);
   assert.equal((await handler(request())).status, 429);
   assert.equal(calls, 1);

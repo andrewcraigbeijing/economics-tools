@@ -18,26 +18,14 @@ function providerSources(message) {
   return [...sources.values()];
 }
 
-async function classCodeMatches(value, expected) {
-  if (!value || value.length > 256) return false;
-  const encoder = new TextEncoder();
-  const [actual, target] = await Promise.all([value, expected].map(async code =>
-    new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(code)))
-  ));
-  let difference = 0;
-  for (let i = 0; i < target.length; i++) difference |= actual[i] ^ target[i];
-  return difference === 0;
-}
-
 export function createSupabaseRweHandler(config, { fetch: fetcher = fetch } = {}) {
   const origins = (config.SUBMISSION_ALLOWED_ORIGINS || defaultOrigin)
     .split(',').map(origin => origin.trim()).filter(Boolean);
   const databaseUrl = config.SUPABASE_URL?.replace(/\/$/, '');
   const serviceKey = config.SUPABASE_SERVICE_ROLE_KEY;
-  const classCode = config.STUDENT_CLASS_CODE;
   const model = config.DEEPSEEK_WEB_MODEL || 'deepseek-flash';
   const configured = Boolean(config.DEEPSEEK_API_KEY && serviceKey && databaseUrl?.startsWith('https://') &&
-    classCode?.length >= 8 && classCode.length <= 256 && origins.length && /^[\w.-]+$/.test(model));
+    origins.length && /^[\w.-]+$/.test(model));
 
   async function databaseRequest(path, method = 'GET', body) {
     return fetcher(databaseUrl + '/rest/v1/' + path, {
@@ -76,16 +64,13 @@ export function createSupabaseRweHandler(config, { fetch: fetcher = fetch } = {}
       return new Response(null, { status: 204, headers: {
         ...headers,
         'Access-Control-Allow-Methods': isHealth ? 'GET, OPTIONS' : 'POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type, X-Class-Code, apikey',
+        // Accept the old header while cached frontends are still in use.
+        'Access-Control-Allow-Headers': 'Content-Type, apikey, X-Class-Code',
         'Access-Control-Max-Age': '600'
       }});
     }
     if (request.method !== 'POST') return reply({ error: 'Use POST.' }, 405);
     if (!configured) return reply({ error: 'Live web search is not connected yet.' }, 503);
-    if (!await classCodeMatches(request.headers.get('X-Class-Code'), classCode)) {
-      return reply({ error: 'Enter the class submission code your teacher gave you.' }, 403);
-    }
-
     try {
       const body = await readRweBody(request);
       const query = typeof body?.query === 'string' ? body.query.trim() : '';

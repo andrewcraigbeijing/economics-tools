@@ -63,28 +63,20 @@ genie = function () {
       <option value="archive">Reference collection</option>
       <option value="web" disabled>DeepSeek + web search</option>
     </select>
-    <p class="saved" id="rwe-mode-note" role="status"></p>
-    <div id="rwe-access" hidden>
-      <label for="rwe-class-code">Class submission code</label>
-      <input id="rwe-class-code" type="password" autocomplete="off" maxlength="256">
-    </div>`);
+    <p class="saved" id="rwe-mode-note" role="status"></p>`);
   const mode = panel.querySelector('#rwe-mode');
   const note = panel.querySelector('#rwe-mode-note');
-  const access = panel.querySelector('#rwe-access');
-  const code = panel.querySelector('#rwe-class-code');
-  if (typeof prefillStudentForm === 'function') prefillStudentForm(access, { code: '#rwe-class-code' });
 
   function selectMode() {
     pending?.abort();
     pending = null;
     const live = mode.value === 'web';
-    access.hidden = !live || !connection?.native;
     button.disabled = false;
     button.textContent = live ? 'Search the web with AI ✧' : 'Find my three examples ✧';
     target.innerHTML = '';
     note.textContent = live
       ? (connection.native
-        ? 'DeepSeek receives your question and course level. Leave out personal information and read the cited sources.'
+        ? 'DeepSeek receives your question and course level. Leave out personal information and read the cited sources. Live search has a daily limit shared by everyone using the site.'
         : 'Your question goes to Tavily for search and to DeepSeek for analysis. Leave out personal information and read the cited sources.')
       : 'Search historical cases from the reference collection.';
   }
@@ -98,15 +90,7 @@ genie = function () {
       return;
     }
     const headers = { 'Content-Type': 'application/json' };
-    if (connection.native) {
-      if (!code.value.trim()) {
-        target.textContent = 'Enter your class submission code to use live search.';
-        code.focus();
-        return;
-      }
-      headers['X-Class-Code'] = code.value.trim();
-      if (connection.publishableKey) headers.apikey = connection.publishableKey;
-    }
+    if (connection.publishableKey) headers.apikey = connection.publishableKey;
 
     const level = courseLevel();
     save('rwe-request', query);

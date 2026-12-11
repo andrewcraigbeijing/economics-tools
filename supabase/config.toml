@@ -10,5 +10,5 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.rwe]
-# Paid searches require the class submission code.
+# Guest searches share a daily quota checked before calling DeepSeek.
 verify_jwt = false

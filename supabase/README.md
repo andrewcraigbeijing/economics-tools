@@ -103,7 +103,7 @@ existing disk-based submissions/teacher credentials.
 ## Enable DeepSeek web search in RWE Genie
 
 1. Save a DeepSeek key as `DEEPSEEK_API_KEY` in **Edge Functions → Secrets**.
-   The function uses the existing `STUDENT_CLASS_CODE` and allowed origins.
+   The function uses the existing allowed origins. Guests can search.
 2. In **SQL Editor**, run [the search quota migration](migrations/202612110001_rwe_usage.sql).
    The table stores only the shared daily count, with a cap of ten search
    attempts per calendar day in China. The server reserves a slot before
@@ -119,5 +119,5 @@ existing disk-based submissions/teacher credentials.
 Supabase calls DeepSeek Flash with DeepSeek’s hosted web-search tool. Econ Studio
 accepts example links only if DeepSeek returns them as citation metadata. The
 feature may return fewer than three cases. The browser checks the health endpoint
-before making the live option available. The archive stays available to guests.
+before making the live option available.
 See the [DeepSeek web-tools guide](https://api-docs.deepseek.com/guides/web_tools/).
