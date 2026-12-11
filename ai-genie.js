@@ -61,22 +61,30 @@ genie = function () {
     <label for="rwe-mode">Example source</label>
     <select id="rwe-mode">
       <option value="archive">Reference collection</option>
-      <option value="web" disabled>DeepSeek + web search</option>
+      <option value="web" disabled>DeepSeek + web search${connection?.native ? ' · Teacher trial' : ''}</option>
     </select>
-    <p class="saved" id="rwe-mode-note" role="status"></p>`);
+    <p class="saved" id="rwe-mode-note" role="status"></p>
+    <div id="rwe-trial-access" hidden>
+      <label for="rwe-teacher-key">Teacher login key</label>
+      <input id="rwe-teacher-key" type="password" autocomplete="off" maxlength="256">
+    </div>`);
   const mode = panel.querySelector('#rwe-mode');
   const note = panel.querySelector('#rwe-mode-note');
+  const trialAccess = panel.querySelector('#rwe-trial-access');
+  const teacherKeyInput = panel.querySelector('#rwe-teacher-key');
 
   function selectMode() {
     pending?.abort();
     pending = null;
     const live = mode.value === 'web';
+    trialAccess.hidden = !live || !connection?.native;
+    if (!live) teacherKeyInput.value = '';
     button.disabled = false;
     button.textContent = live ? 'Search the web with AI ✧' : 'Find my three examples ✧';
     target.innerHTML = '';
     note.textContent = live
       ? (connection.native
-        ? 'DeepSeek receives your question and course level. Leave out personal information and read the cited sources. Live search has a daily limit shared by everyone using the site.'
+        ? 'Live search is open to teachers during the trial and has a shared daily limit. DeepSeek receives your question and course level. Leave out personal information and read the cited sources.'
         : 'Your question goes to Tavily for search and to DeepSeek for analysis. Leave out personal information and read the cited sources.')
       : 'Search historical cases from the reference collection.';
   }
@@ -90,6 +98,15 @@ genie = function () {
       return;
     }
     const headers = { 'Content-Type': 'application/json' };
+    if (connection.native) {
+      const key = teacherKeyInput.value.trim();
+      if (!key) {
+        target.textContent = 'Enter your teacher login key to use live search.';
+        teacherKeyInput.focus();
+        return;
+      }
+      headers.Authorization = 'Bearer ' + key;
+    }
     if (connection.publishableKey) headers.apikey = connection.publishableKey;
 
     const level = courseLevel();

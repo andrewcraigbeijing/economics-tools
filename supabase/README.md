@@ -103,7 +103,8 @@ existing disk-based submissions/teacher credentials.
 ## Enable DeepSeek web search in RWE Genie
 
 1. Save a DeepSeek key as `DEEPSEEK_API_KEY` in **Edge Functions → Secrets**.
-   The function uses the existing allowed origins. Guests can search.
+   Live search is a teacher trial. The function checks active teacher keys
+   against the existing teacher roster before reserving a search.
 2. In **SQL Editor**, run [the search quota migration](migrations/202612110001_rwe_usage.sql).
    The table stores only the shared daily count, with a cap of ten search
    attempts per calendar day in China. The server reserves a slot before
@@ -113,7 +114,8 @@ existing disk-based submissions/teacher credentials.
    project-scoped Supabase token that can deploy Edge Functions.
 4. Open the [RWE health endpoint](https://fvylqvrcgtqoqdyenjce.supabase.co/functions/v1/rwe/health).
    A ready response checks deployment, configuration and access to the quota table.
-   Refresh RWE Genie and choose **DeepSeek + web search**. Run one test search and
+   Refresh RWE Genie, choose **DeepSeek + web search**, and enter an existing
+   teacher login key. Run one test search and
    open its sources to verify the model, key, balance and citations.
 
 Supabase calls DeepSeek Flash with DeepSeek’s hosted web-search tool. Econ Studio

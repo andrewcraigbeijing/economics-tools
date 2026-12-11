@@ -36,6 +36,18 @@ export function createSupabaseRweHandler(config, { fetch: fetcher = fetch } = {}
     });
   }
 
+  async function isActiveTeacher(authorization) {
+    const key = authorization?.match(/^Bearer ([^\s]{24,256})$/i)?.[1];
+    if (!key) return false;
+
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key));
+    const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+    const response = await databaseRequest('econ_teachers?select=id&active=eq.true&key_hash=eq.' + hash + '&limit=1');
+    if (!response.ok) throw new PublicError(503, 'teacher_auth', 'Teacher access could not be checked. Try again later.');
+    const teachers = await response.json();
+    return Array.isArray(teachers) && teachers.length === 1;
+  }
+
   return async request => {
     const origin = request.headers.get('Origin');
     const allowed = origins.includes(origin);
@@ -64,14 +76,16 @@ export function createSupabaseRweHandler(config, { fetch: fetcher = fetch } = {}
       return new Response(null, { status: 204, headers: {
         ...headers,
         'Access-Control-Allow-Methods': isHealth ? 'GET, OPTIONS' : 'POST, OPTIONS',
-        // Accept the old header while cached frontends are still in use.
-        'Access-Control-Allow-Headers': 'Content-Type, apikey, X-Class-Code',
+        'Access-Control-Allow-Headers': 'Content-Type, apikey, Authorization',
         'Access-Control-Max-Age': '600'
       }});
     }
     if (request.method !== 'POST') return reply({ error: 'Use POST.' }, 405);
     if (!configured) return reply({ error: 'Live web search is not connected yet.' }, 503);
     try {
+      if (!await isActiveTeacher(request.headers.get('Authorization'))) {
+        return reply({ error: 'Live search is a teacher trial. Enter a valid teacher login key.' }, 401);
+      }
       const body = await readRweBody(request);
       const query = typeof body?.query === 'string' ? body.query.trim() : '';
       if (query.length < 8 || query.length > 400) throw new PublicError(400, 'query', 'Describe what you need in 8–400 characters.');

@@ -25,18 +25,18 @@ jobs:
               https://fvylqvrcgtqoqdyenjce.supabase.co/functions/v1/rwe/health; then
               if grep -qi '^access-control-allow-origin: https://andrewcraigbeijing.github.io[[:space:]]*$' /tmp/econ-rwe-headers &&
                 jq -e '.ready == true' /tmp/econ-rwe-health.json >/dev/null; then
-                # An empty question must reach validation without using search quota.
+                # An unsigned request must stop before search validation or quota.
                 status=$(curl --silent --show-error --max-time 15 \
                   -H 'Origin: https://andrewcraigbeijing.github.io' \
                   -H 'Content-Type: application/json' \
                   --data '{"query":"","level":"SL"}' \
-                  --output /tmp/econ-rwe-guest.json --write-out '%{http_code}' \
+                  --output /tmp/econ-rwe-access.json --write-out '%{http_code}' \
                   https://fvylqvrcgtqoqdyenjce.supabase.co/functions/v1/rwe)
-                if [ "$status" = 400 ] && jq -e '.error | startswith("Describe what you need")' /tmp/econ-rwe-guest.json >/dev/null; then
-                  echo 'Guest requests reach the search form validation.'
+                if [ "$status" = 401 ] && jq -e '.error | startswith("Live search is a teacher trial")' /tmp/econ-rwe-access.json >/dev/null; then
+                  echo 'Live search rejects unsigned requests.'
                   exit 0
                 fi
-                echo "Guest connection check returned HTTP $status."
+                echo "Teacher trial access check returned HTTP $status."
               fi
               jq -c '{ready, status}' /tmp/econ-rwe-health.json
             fi

@@ -10,5 +10,5 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.rwe]
-# Guest searches share a daily quota checked before calling DeepSeek.
+# The function checks existing teacher keys before reserving search quota.
 verify_jwt = false
