@@ -94,24 +94,76 @@ function studentLogin() {
   });
 }
 
-const studySections = [
-  ['flashcards', 'Flashcards', 'Recall definitions and recognise or draw diagrams.'],
-  ['diagrams', 'Diagram practice', 'Draw on screen and compare your work with a model.'],
-  ['writing', 'Exam writing', 'Build an explanation one step at a time.'],
-  ['evaluation', 'Evaluation', 'Practise weighing trade-offs and making a judgement.'],
-  ['papers', 'Paper practice', 'Generate a practice paper or find past-paper references.'],
-  ['sources', 'Reference shelf', 'Browse the sources behind the study materials.']
-];
+const studyAreas = new Map([
+  ['learn', {
+    title: 'Learn',
+    description: 'Build your understanding.',
+    tools: [
+      ['#concepts', 'Concept library', 'Find definitions and examples across the syllabus.'],
+      ['#flashcards', 'Flashcards', 'Recall definitions and practise recognising or drawing diagrams.'],
+      ['#commands', 'Command terms', 'Find out what exam questions are asking you to do.']
+    ]
+  }],
+  ['explore', {
+    title: 'Explore',
+    description: 'Connect theory to the world.',
+    tools: [
+      ['#genie', 'RWE Genie', 'Find real-world examples linked to economic ideas.'],
+      ['#sources', 'Reference shelf', 'Browse the sources behind the study materials.']
+    ]
+  }],
+  ['practice', {
+    title: 'Practice',
+    description: 'Apply what you know.',
+    tools: [
+      ['#diagrams', 'Diagram practice', 'Draw on screen and compare your work with a model.'],
+      ['#diagram-checker', 'Diagram checker', 'Upload a drawing and compare it with the model checklist.'],
+      ['#writing', 'Exam writing', 'Build an explanation one step at a time.'],
+      ['#evaluation', 'Evaluation', 'Weigh trade-offs and make a judgement.'],
+      ['#exemplars', 'Marked work', 'Read examiner feedback and see where marks were earned.'],
+      ['#papers', 'Practice paper generator', 'Build an original practice paper for SL or HL.'],
+      ['#past-papers', 'Past-paper index', 'Find exam question references by topic and skill.'],
+      ['#peers', 'Peer assessment', 'Review a classmate’s work or read feedback on your own.']
+    ]
+  }],
+  ['play', {
+    title: 'Play',
+    description: 'Try an economics game.',
+    tools: [
+      ['https://be-the-banker-test.racingrobin20.chatgpt.site/', 'Be the Banker', 'Open the banking simulation.']
+    ]
+  }]
+]);
 
 function studyDashboard() {
-  app.innerHTML = intro(studentSession ? 'Your study space' : 'Explore Econ Studio',
-    studentSession ? esc(studentSession.className) : 'Choose a way to practise.') +
-    `<div class="cards study-dashboard">${studySections.map(([page, title, description]) => `
-      <a class="card" href="#${page}">
-        <h2>${title}</h2>
-        <p>${description}</p>
-        <span class="arrow" aria-hidden="true">→</span>
-      </a>`).join('')}</div>`;
+  app.innerHTML = `
+    <section class="study-hub" aria-labelledby="study-title">
+      <h1 id="study-title">Your study space</h1>
+      ${studentSession ? `<p>${esc(studentSession.className)}</p>` : ''}
+      <div class="study-areas">${[...studyAreas].map(([page, area]) => `
+        <a class="access-option study-area study-area-${page}" href="#${page}">
+          <span class="access-option-label">${area.title}</span>
+          <span class="access-option-detail">${area.description}</span>
+          <span class="access-arrow" aria-hidden="true">→</span>
+        </a>`).join('')}
+      </div>
+    </section>`;
+}
+
+function studyAreaPage(area) {
+  app.innerHTML = `
+    <section class="study-hub study-area-page" aria-labelledby="study-area-title">
+      <a class="entry-link" href="#study">← Study home</a>
+      <h1 id="study-area-title">${area.title}</h1>
+      <p>${area.description}</p>
+      <div class="cards study-tool-grid">${area.tools.map(([url, title, description]) => `
+        <a class="card" href="${url}"${url.startsWith('#') ? '' : ' target="_blank" rel="noopener noreferrer"'}>
+          <h2>${title}</h2>
+          <p>${description}</p>
+          <span class="arrow" aria-hidden="true">→</span>
+        </a>`).join('')}
+      </div>
+    </section>`;
 }
 
 function prefillStudentForm(dialog, fields) {
@@ -134,13 +186,14 @@ const routeStudyTool = route;
 route = function () {
   const screen = location.hash.slice(1);
   const knownTool = [...nav.querySelectorAll('a')].some(link => link.hash === location.hash);
-  const page = knownTool || screen === 'student' ? screen : 'home';
+  const area = studyAreas.get(screen);
+  const page = knownTool || area || screen === 'student' ? screen : 'home';
   studentLoginRequest?.abort();
   studentLoginRequest = null;
   if (['home', 'teacher', 'student'].includes(page)) endStudentSession();
   document.body.dataset.screen = 'study';
 
-  if (!['home', 'student', 'study'].includes(page)) {
+  if (!area && !['home', 'student', 'study'].includes(page)) {
     routeStudyTool();
     return;
   }
@@ -163,7 +216,9 @@ route = function () {
     document.body.dataset.screen = 'sign-in';
     studentLogin();
   } else {
-    studyDashboard();
+    document.body.dataset.screen = 'study-hub';
+    if (area) studyAreaPage(area);
+    else studyDashboard();
   }
   window.scrollTo(0, 0);
   if (screen) {
