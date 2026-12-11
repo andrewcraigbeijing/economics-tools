@@ -218,12 +218,31 @@ body[data-screen="sign-in"] #teacher-work {
   display: inline-block;
   margin-top: 24px;
 }
-body[data-screen="study-hub"] .study-sidebar {
+body[data-screen="study-hub"] .study-sidebar,
+body[data-screen="study-menu"] .study-sidebar,
+body[data-screen="study-menu"] .study-course {
   display: none;
 }
-body[data-screen="study-hub"] main {
+body[data-screen="study-hub"] main,
+body[data-screen="study-menu"] main {
   margin: 0 auto;
   max-width: 1250px;
+}
+body[data-screen="study-menu"] main {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+body[data-screen="study-menu"] #app {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  padding: clamp(20px, 5vh, 60px) 0;
+}
+body[data-screen="study-menu"] footer {
+  margin: 0;
+  padding: 16px 0;
+  text-align: center;
 }
 .study-hub {
   max-width: 1000px;
@@ -238,33 +257,41 @@ body[data-screen="study-hub"] main {
 .study-hub > p {
   margin: 10px 0 0;
 }
-.study-areas {
+#app .study-areas {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  margin-top: 30px;
+  gap: clamp(10px, 2vw, 24px);
+  width: min(100%, 920px);
+  margin: 0;
+  overflow: visible;
 }
-.study-area {
-  min-height: clamp(120px, 18vh, 190px);
-  padding: 22px clamp(20px, 4vw, 40px);
+#app .study-areas:focus {
+  outline: none;
 }
-.study-area .access-option-label {
-  margin-top: 0;
-  font-size: clamp(28px, 4vw, 48px);
+#app .study-area {
+  display: grid;
+  place-items: center;
+  min-height: clamp(110px, 24svh, 240px);
+  padding: 12px;
+  border-radius: 16px;
+  color: #183a2d;
+  font: 750 clamp(23px, 5vw, 60px)/1.1 Manrope, system-ui, sans-serif;
+  letter-spacing: -.045em;
+  text-align: center;
+  transition: transform .18s ease, box-shadow .18s ease;
 }
-.study-area .access-option-detail {
-  font-size: 14px;
-}
-.study-area:hover,
-.study-area:focus-visible {
+#app .study-area:hover,
+#app .study-area:focus-visible {
+  transform: translateY(-3px);
   box-shadow: 0 10px 22px #183a2d26;
 }
-.study-area:focus-visible {
-  outline-color: var(--green);
+#app .study-area:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
 }
 .study-area-learn { background: #e3edaf; }
 .study-area-explore { background: #f0e5c6; }
-.study-area-practice { background: #245743; color: #fff; }
+#app .study-area-practice { background: #245743; color: #fff; }
 .study-area-play { background: #e7e2f0; }
 .study-area-page {
   padding-top: clamp(24px, 5vh, 56px);
@@ -306,19 +333,16 @@ body[data-screen="study-hub"] main {
   }
 }
 @media (max-width: 440px) {
-  .study-areas,
   .study-tool-grid {
     grid-template-columns: 1fr;
-  }
-  .study-area {
-    min-height: 94px;
   }
   #session-label {
     display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .access-option {
+  .access-option,
+  #app .study-area {
     transition: none;
   }
 }

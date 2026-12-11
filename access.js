@@ -137,17 +137,10 @@ const studyAreas = new Map([
 
 function studyDashboard() {
   app.innerHTML = `
-    <section class="study-hub" aria-labelledby="study-title">
-      <h1 id="study-title">Your study space</h1>
-      ${studentSession ? `<p>${esc(studentSession.className)}</p>` : ''}
-      <div class="study-areas">${[...studyAreas].map(([page, area]) => `
-        <a class="access-option study-area study-area-${page}" href="#${page}">
-          <span class="access-option-label">${area.title}</span>
-          <span class="access-option-detail">${area.description}</span>
-          <span class="access-arrow" aria-hidden="true">→</span>
-        </a>`).join('')}
-      </div>
-    </section>`;
+    <nav class="study-areas" aria-label="Student study menu" tabindex="-1">
+      ${[...studyAreas].map(([page, area]) => `
+        <a class="study-area study-area-${page}" href="#${page}">${area.title}</a>`).join('')}
+    </nav>`;
 }
 
 function studyAreaPage(area) {
@@ -216,15 +209,15 @@ route = function () {
     document.body.dataset.screen = 'sign-in';
     studentLogin();
   } else {
-    document.body.dataset.screen = 'study-hub';
+    document.body.dataset.screen = area ? 'study-hub' : 'study-menu';
     if (area) studyAreaPage(area);
     else studyDashboard();
   }
   window.scrollTo(0, 0);
   if (screen) {
-    const heading = app.querySelector('h1');
-    heading?.setAttribute('tabindex', '-1');
-    heading?.focus({ preventScroll: true });
+    const focusTarget = app.querySelector('h1, .study-areas');
+    focusTarget?.setAttribute('tabindex', '-1');
+    focusTarget?.focus({ preventScroll: true });
   }
 };
 route();
