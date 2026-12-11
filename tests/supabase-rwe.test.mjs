@@ -100,3 +100,41 @@ test('The browser can check readiness across origins without spending search quo
   assert.deepEqual(await readiness.json(), { ready: true });
   assert.equal(databaseCalls, 1);
 });
+
+test('IA Buddy shares teacher access and quota and keeps only cited articles within the writing-date window', async () => {
+  const articles = [
+    { url: source, publishedOn: '2026-03-01', publisher: 'Economics News', topic: 'Indirect taxation',
+      fit: 'The article describes a tax and changes in prices.', keyConcept: 'Intervention',
+      question: 'How might the tax affect consumption?' },
+    { url: 'https://research.example.org/old', publishedOn: '2024-12-10' },
+    { url: 'https://made-up.example.org/citation', publishedOn: '2026-03-01' }
+  ];
+  const calls = [];
+  const handler = createSupabaseRweHandler(config, { fetch: async (url, options) => {
+    calls.push(url);
+    if (url.startsWith(teacherLookup)) return Response.json([{ id: 'teacher-1' }]);
+    if (url.endsWith('/rpc/econ_reserve_rwe_search')) return Response.json(true);
+    assert.equal(url, 'https://api.deepseek.com/chat/completions');
+    const prompt = JSON.parse(JSON.parse(options.body).messages[1].content);
+    assert.deepEqual(prompt.publicationWindow, { from: '2025-12-11', to: '2026-12-11' });
+    return Response.json({ choices: [{ finish_reason: 'stop', message: {
+      content: JSON.stringify({ articles, limitations: '' }),
+      annotations: [source, articles[1].url].map(url => ({
+        type: 'url_citation', url_citation: { title: 'Original news article', url }
+      }))
+    } }] });
+  }});
+  const search = (key, writingDate) => handler(new Request(endpoint + '/ia', {
+    method: 'POST',
+    headers: { Origin: origin, 'Content-Type': 'application/json', ...(key ? { Authorization: 'Bearer ' + key } : {}) },
+    body: JSON.stringify({ query: 'Sugary drinks taxes', unit: 'microeconomics', writingDate })
+  }));
+  assert.equal((await search('', '2026-12-11')).status, 401);
+  assert.equal(calls.length, 0);
+  assert.equal((await search(teacherKey, '2026-02-30')).status, 400);
+  assert.equal(calls.length, 1);
+  const response = await search(teacherKey, '2026-12-11');
+  assert.equal(response.status, 200);
+  assert.equal(calls.length, 4);
+  assert.deepEqual((await response.json()).articles, [{ ...articles[0], title: 'Original news article' }]);
+});

@@ -25,6 +25,34 @@ function citedLink(raw) {
   }
 }
 
+async function liveSearchReady(url) {
+  try {
+    const response = await fetch(url + '/health', {
+      signal: AbortSignal.timeout(8000), credentials: 'omit', referrerPolicy: 'no-referrer'
+    });
+    return response.ok && (await response.json()).ready === true;
+  } catch {
+    return false;
+  }
+}
+
+async function requestLiveSearch(connection, payload, key, signal) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (key) headers.Authorization = 'Bearer ' + key;
+  if (connection.publishableKey) headers.apikey = connection.publishableKey;
+  const response = await fetch(connection.url, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(payload),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(100000)]),
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer'
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(result?.error || 'The search could not complete.');
+  return result;
+}
+
 function showRweResults(target, result, level) {
   const count = result.examples.length;
   target.innerHTML = `
@@ -78,6 +106,7 @@ genie = function () {
     pending = null;
     const live = mode.value === 'web';
     trialAccess.hidden = !live || !connection?.native;
+    panel.querySelectorAll('.rwe-archive-only').forEach(element => { element.hidden = live; });
     if (!live) teacherKeyInput.value = '';
     button.disabled = false;
     button.textContent = live ? 'Search the web with AI ✧' : 'Find my three examples ✧';
@@ -97,17 +126,12 @@ genie = function () {
       target.textContent = 'Describe what you need in 8–400 characters.';
       return;
     }
-    const headers = { 'Content-Type': 'application/json' };
-    if (connection.native) {
-      const key = teacherKeyInput.value.trim();
-      if (!key) {
-        target.textContent = 'Enter your teacher login key to use live search.';
-        teacherKeyInput.focus();
-        return;
-      }
-      headers.Authorization = 'Bearer ' + key;
+    const key = connection.native ? teacherKeyInput.value.trim() : '';
+    if (connection.native && !key) {
+      target.textContent = 'Enter your teacher login key to use live search.';
+      teacherKeyInput.focus();
+      return;
     }
-    if (connection.publishableKey) headers.apikey = connection.publishableKey;
 
     const level = courseLevel();
     save('rwe-request', query);
@@ -117,16 +141,7 @@ genie = function () {
     button.textContent = 'Searching and checking sources…';
     target.textContent = 'Looking for up to three examples with sources.';
     try {
-      const response = await fetch(connection.url, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ query, level }),
-        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(100000)]),
-        credentials: 'omit',
-        referrerPolicy: 'no-referrer'
-      });
-      const result = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(result?.error || 'The search could not complete.');
+      const result = await requestLiveSearch(connection, { query, level }, key, controller.signal);
       if (!Array.isArray(result?.examples) || result.examples.length > 3 || typeof result.limitations !== 'string') {
         throw new Error('The search returned an invalid answer.');
       }
@@ -167,15 +182,11 @@ genie = function () {
   selectMode();
   if (connection?.native) {
     note.textContent = 'Checking live search availability…';
-    // This public check needs no credentials or custom headers.
-    fetch(connection.url + '/health', { signal: AbortSignal.timeout(8000), credentials: 'omit', referrerPolicy: 'no-referrer' })
-      .then(async response => response.ok && (await response.json()).ready === true)
-      .catch(() => false)
-      .then(ready => {
-        if (!panel.isConnected) return;
-        if (ready) enableLiveSearch();
-        else note.textContent = 'Live search is unavailable. You can still search the reference collection.';
-      });
+    liveSearchReady(connection.url).then(ready => {
+      if (!panel.isConnected) return;
+      if (ready) enableLiveSearch();
+      else note.textContent = 'Live search is unavailable. You can still search the reference collection.';
+    });
   } else if (connection) {
     enableLiveSearch();
   }

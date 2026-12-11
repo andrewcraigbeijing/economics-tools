@@ -23,12 +23,14 @@ export function synthesisRequest(query,level,sources,model='deepseek-chat',today
     {role:'user',content:JSON.stringify({studentRequest:query,courseLevel:level,...(!nativeSearch ? {searchExcerpts:sources} : {})})}
   ]};
 }
-export function validateSearchResult(payload,sources,method='deepseek_tavily') {
-  const choice=payload?.choices?.[0];
+export function readSearchAnswer(choice) {
   if(choice?.finish_reason!=='stop'||typeof choice.message?.content!=='string')throw new PublicError(502,'incomplete','The AI answer did not finish. Try a narrower request.');
+  try{return JSON.parse(choice.message.content.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i,'$1'))}catch{throw new PublicError(502,'bad_output','The AI returned an unreadable answer. Try again.');}
+}
+export function validateSearchResult(payload,sources,method='deepseek_tavily') {
+  const parsed=readSearchAnswer(payload?.choices?.[0]);
   if(!Array.isArray(sources)||!sources.length)throw new PublicError(502,'no_search','No usable web search sources were returned.');
   const retrieved=new Map(sources.map(s=>[s.url,s]));
-  let parsed;try{parsed=JSON.parse(choice.message.content.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i,'$1'))}catch{throw new PublicError(502,'bad_output','The AI returned an unreadable answer. Try again.');}
   if(!parsed||!Array.isArray(parsed.examples)||parsed.examples.length>3||typeof parsed.limitations!=='string')throw new PublicError(502,'bad_output','The AI returned an invalid answer. Try again.');
   const unique=new Set();let discarded=0;
   const examples=parsed.examples.flatMap(e=>{

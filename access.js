@@ -109,6 +109,7 @@ const studyAreas = new Map([
     description: 'Connect theory to the world.',
     tools: [
       ['#genie', 'RWE Genie', 'Find real-world examples linked to economic ideas.'],
+      ['#ia-buddy', 'IA Buddy', 'Find and evaluate news articles for your commentary.'],
       ['#sources', 'Reference shelf', 'Browse the sources behind the study materials.']
     ]
   }],
@@ -186,7 +187,7 @@ route = function () {
   if (['home', 'teacher', 'student'].includes(page)) endStudentSession();
   document.body.dataset.screen = 'study';
 
-  if (!area && !['home', 'student', 'study'].includes(page)) {
+  if (!area && !['home', 'student', 'study', 'ia-buddy'].includes(page)) {
     routeStudyTool();
     return;
   }
@@ -208,6 +209,8 @@ route = function () {
   } else if (page === 'student') {
     document.body.dataset.screen = 'sign-in';
     studentLogin();
+  } else if (page === 'ia-buddy') {
+    iaBuddyPage();
   } else {
     document.body.dataset.screen = area ? 'study-hub' : 'study-menu';
     if (area) studyAreaPage(area);

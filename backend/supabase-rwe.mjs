@@ -1,7 +1,8 @@
 import { PublicError, publicUrl, readRweBody, synthesisRequest, validateSearchResult } from './core.mjs';
+import { iaArticleWindow, iaSearchRequest, iaUnits, validateIaArticles } from './ia-buddy.mjs';
 
 const defaultOrigin = 'https://andrewcraigbeijing.github.io';
-const routes = new Set(['/rwe', '/functions/v1/rwe']);
+const routes = new Set(['/rwe', '/functions/v1/rwe', '/rwe/ia', '/functions/v1/rwe/ia']);
 const searchType = 'deepseek_web_search';
 
 function providerSources(message) {
@@ -59,7 +60,8 @@ export function createSupabaseRweHandler(config, { fetch: fetcher = fetch } = {}
     const reply = (data, status = 200) => Response.json(data, { status, headers });
     const path = new URL(request.url).pathname;
     const isHealth = path.endsWith('/health') && routes.has(path.slice(0, -7));
-    if (origin && !allowed) return reply({ error: 'This website is not allowed to use RWE Genie.' }, 403);
+    const ia = path.endsWith('/ia');
+    if (origin && !allowed) return reply({ error: 'Open the search tool from Econ Studio.' }, 403);
     if (isHealth && request.method === 'GET') {
       if (!configured) return reply({ ready: false, status: 'configuration_missing' });
       try {
@@ -71,7 +73,7 @@ export function createSupabaseRweHandler(config, { fetch: fetcher = fetch } = {}
       return reply({ ready: false, status: 'quota_unavailable' });
     }
     if (!isHealth && !routes.has(path)) return reply({ error: 'Not found.' }, 404);
-    if (!allowed) return reply({ error: 'Open RWE Genie from Econ Studio.' }, 403);
+    if (!allowed) return reply({ error: 'Open the search tool from Econ Studio.' }, 403);
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: {
         ...headers,
@@ -80,7 +82,9 @@ export function createSupabaseRweHandler(config, { fetch: fetcher = fetch } = {}
         'Access-Control-Max-Age': '600'
       }});
     }
-    if (request.method !== 'POST') return reply({ error: 'Use POST.' }, 405);
+    if (isHealth || request.method !== 'POST') {
+      return reply({ error: isHealth ? 'Use GET.' : 'Use POST.' }, 405);
+    }
     if (!configured) return reply({ error: 'Live web search is not connected yet.' }, 503);
     try {
       if (!await isActiveTeacher(request.headers.get('Authorization'))) {
@@ -89,14 +93,21 @@ export function createSupabaseRweHandler(config, { fetch: fetcher = fetch } = {}
       const body = await readRweBody(request);
       const query = typeof body?.query === 'string' ? body.query.trim() : '';
       if (query.length < 8 || query.length > 400) throw new PublicError(400, 'query', 'Describe what you need in 8–400 characters.');
-      if (!['SL', 'HL'].includes(body?.level)) throw new PublicError(400, 'level', 'Choose SL or HL.');
+      let window;
+      if (ia) {
+        window = iaArticleWindow(body.writingDate);
+        if (!window) throw new PublicError(400, 'date', 'Enter a valid commentary writing date.');
+        if (!iaUnits.has(body.unit)) throw new PublicError(400, 'unit', 'Choose a syllabus unit.');
+      } else if (!['SL', 'HL'].includes(body?.level)) {
+        throw new PublicError(400, 'level', 'Choose SL or HL.');
+      }
 
       const reservation = await databaseRequest('rpc/econ_reserve_rwe_search', 'POST', '{}');
       const permit = reservation.ok ? await reservation.json() : null;
-      if (permit === false) return reply({ error: 'Today’s search allowance has been reached. Try the reference collection.' }, 429);
+      if (permit === false) return reply({ error: 'Today’s shared search allowance has been reached. Try again tomorrow.' }, 429);
       if (permit !== true) return reply({ error: 'The search allowance could not be checked. Try again later.' }, 503);
 
-      const completion = synthesisRequest(query, body.level, null, model);
+      const completion = ia ? iaSearchRequest({ query, unit: body.unit, window }, model) : synthesisRequest(query, body.level, null, model);
       // The native search response carries citations separately from generated text.
       // Prompt for JSON and validate it locally, since some tool modes ignore JSON mode.
       delete completion.response_format;
@@ -112,9 +123,15 @@ export function createSupabaseRweHandler(config, { fetch: fetcher = fetch } = {}
       if (!response.ok) return reply({ error: 'DeepSeek search is temporarily unavailable.' }, response.status === 429 ? 429 : 502);
 
       const result = await response.json();
-      const message = result.choices?.[0]?.message;
-      const sources = providerSources(message);
-      if (!sources.length && result.choices?.[0]?.finish_reason === 'stop') {
+      const choice = result?.choices?.[0];
+      const sources = providerSources(choice?.message);
+      if (ia) {
+        if (!sources.length && choice?.finish_reason === 'stop') {
+          return reply({ articles: [], limitations: 'DeepSeek returned no usable source links. Try a more specific topic or country.' });
+        }
+        return reply(validateIaArticles(choice, sources, window));
+      }
+      if (!sources.length && choice?.finish_reason === 'stop') {
         return reply({ examples: [], limitations: 'DeepSeek returned no usable source links. Try a more specific topic or country.', method: searchType });
       }
       return reply(validateSearchResult(result, sources, searchType));

@@ -100,23 +100,24 @@ Supabase backup/inactivity availability depends on your plan. This feature does
 not provide school-account authentication, automatic backups or migrations of
 existing disk-based submissions/teacher credentials.
 
-## Enable DeepSeek web search in RWE Genie
+## Enable DeepSeek web search for RWE Genie and IA Buddy
 
 1. Save a DeepSeek key as `DEEPSEEK_API_KEY` in **Edge Functions → Secrets**.
    Live search is a teacher trial. The function checks active teacher keys
    against the existing teacher roster before reserving a search.
 2. In **SQL Editor**, run [the search quota migration](migrations/202612110001_rwe_usage.sql).
-   The table stores only the shared daily count, with a cap of ten search
-   attempts per calendar day in China. The server reserves a slot before
-   calling DeepSeek.
+   The table stores only the daily count. RWE Genie and IA Buddy share ten
+   search attempts per calendar day in China. The server reserves a slot
+   before calling DeepSeek.
 3. In GitHub Actions, run **Deploy Supabase RWE Genie** on `main`. If your
    `SUPABASE_ACCESS_TOKEN` has expired, replace the repository secret with a
    project-scoped Supabase token that can deploy Edge Functions.
 4. Open the [RWE health endpoint](https://fvylqvrcgtqoqdyenjce.supabase.co/functions/v1/rwe/health).
    A ready response checks deployment, configuration and access to the quota table.
-   Refresh RWE Genie, choose **DeepSeek + web search**, and enter an existing
-   teacher login key. Run one test search and
-   open its sources to verify the model, key, balance and citations.
+   Test **RWE Genie → DeepSeek + web search** and **Explore → IA Buddy** with
+   an existing teacher login key. Open the sources to verify the model, key,
+   balance and citations. For IA Buddy, also confirm the publication date
+   on the original article, since dates shown by the AI can be wrong.
 
 Supabase calls DeepSeek Flash with DeepSeek’s hosted web-search tool. Econ Studio
 accepts example links only if DeepSeek returns them as citation metadata. The
