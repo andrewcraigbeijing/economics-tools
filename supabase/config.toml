@@ -8,3 +8,7 @@ verify_jwt = false
 [functions.diagram-check]
 # Each paid review requires the existing student class code.
 verify_jwt = false
+
+[functions.rwe]
+# Paid searches require the class submission code.
+verify_jwt = false

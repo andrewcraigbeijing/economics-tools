@@ -6,6 +6,7 @@ window.RWE_CONFIG = {
     url: 'https://fvylqvrcgtqoqdyenjce.supabase.co',
     publishableKey: 'sb_publishable_vnAKOOjQ6UGRaKh9tPYUDA_LuVSrpwE',
     submissionsEnabled: true, // Deployed function health check confirmed by project owner.
+    rweEnabled: true, // The web option appears only when the Edge Function reports ready.
     diagramEnabled: false // Enable after the Supabase and Qwen pilot is ready.
   },
   submissionsApiUrl: '' // https://<teacher-backend>/api/submissions; never put class/teacher secrets here

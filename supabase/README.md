@@ -99,3 +99,25 @@ Deletion removes the image first, then its database record; retry if interrupted
 Supabase backup/inactivity availability depends on your plan. This feature does
 not provide school-account authentication, automatic backups or migrations of
 existing disk-based submissions/teacher credentials.
+
+## Enable DeepSeek web search in RWE Genie
+
+1. Save a DeepSeek key as `DEEPSEEK_API_KEY` in **Edge Functions → Secrets**.
+   The function uses the existing `STUDENT_CLASS_CODE` and allowed origins.
+2. In **SQL Editor**, run [the search quota migration](migrations/202612110001_rwe_usage.sql).
+   The table stores only the shared daily count, with a cap of ten search
+   attempts per calendar day in China. The server reserves a slot before
+   calling DeepSeek.
+3. In GitHub Actions, run **Deploy Supabase RWE Genie** on `main`. If your
+   `SUPABASE_ACCESS_TOKEN` has expired, replace the repository secret with a
+   project-scoped Supabase token that can deploy Edge Functions.
+4. Open the [RWE health endpoint](https://fvylqvrcgtqoqdyenjce.supabase.co/functions/v1/rwe/health).
+   A ready response checks deployment, configuration and access to the quota table.
+   Refresh RWE Genie and choose **DeepSeek + web search**. Run one test search and
+   open its sources to verify the model, key, balance and citations.
+
+Supabase calls DeepSeek Flash with DeepSeek’s hosted web-search tool. Econ Studio
+accepts example links only if DeepSeek returns them as citation metadata. The
+feature may return fewer than three cases. The browser checks the health endpoint
+before making the live option available. The archive stays available to guests.
+See the [DeepSeek web-tools guide](https://api-docs.deepseek.com/guides/web_tools/).

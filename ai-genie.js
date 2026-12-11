@@ -1,10 +1,184 @@
-const archiveGenie=genie;
-function liveEndpoint(){try{const u=new URL(window.RWE_CONFIG?.apiUrl||'');return u.protocol==='https:'&&u.pathname==='/api/rwe'?u.href:''}catch{return ''}}
-function citedLink(raw){try{const u=new URL(raw);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null}catch{return null}}
-genie=function(){archiveGenie();const ready=Boolean(liveEndpoint()),panel=app.querySelector('.panel');panel.insertAdjacentHTML('afterbegin',`<label for="rwe-mode">Example source</label><select id="rwe-mode"><option value="archive">Reference collection · available now</option><option value="web" ${ready?'':'disabled'}>DeepSeek + web search${ready?'':' · not yet connected'}</option></select><p class="saved" id="rwe-mode-note">${ready?'Choose live search for examples beyond the archive.':'Live AI search is not connected yet. The expanded archive collection is available now.'}</p>`);const button=document.querySelector('#find-rwe'),archiveFind=button.onclick;let pending=null;const input=document.querySelector('#rwe-request'),mode=document.querySelector('#rwe-mode');
-const note=document.querySelector('#rwe-mode-note');mode.onchange=()=>{if(pending)pending.abort();pending=null;button.disabled=false;button.textContent=mode.value==='web'?'Search the web with AI ✧':'Find my three examples ✧';document.querySelector('#rwe-results').innerHTML='';note.textContent=mode.value==='web'?'Your request goes to Tavily for web search; your request, course level and retrieved excerpts go to DeepSeek for an answer. Do not include personal information. AI can make mistakes: read the cited sources. Searches are subject to a shared allowance.':'Historical archive matching; no external AI request is made.'};
-async function search(){if(mode.value==='archive'){archiveFind();return}const query=input.value.trim(),target=document.querySelector('#rwe-results');if(query.length<8||query.length>400){target.textContent='Describe what you need in 8–400 characters.';return}if(pending)return;save('rwe-request',query);const controller=new AbortController();pending=controller;const timer=setTimeout(()=>controller.abort(),100000);button.disabled=true;button.textContent='Searching and checking sources…';target.textContent='Searching for up to three supported examples. This may take a minute.';try{const response=await fetch(liveEndpoint(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query,level:courseLevel()}),signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});const result=await response.json();if(!response.ok)throw new Error(result.error||'The search could not complete.');if(!Array.isArray(result.examples)||result.examples.length>3||typeof result.limitations!=='string')throw new Error('The search returned an invalid answer.');if(pending!==controller||!target.isConnected||mode.value!=='web')return;target.innerHTML=`<div class="section-title"><h2>${result.examples.length===3?'Three web-sourced examples':result.examples.length+' supported examples'}</h2></div><p>${esc(result.limitations||'Read the cited sources to check the facts and their relevance.')}</p><div class="rwe-grid">${result.examples.map((e,i)=>`<article class="panel"><span class="tag">${i+1} · DeepSeek + web search · ${courseLevel()}</span><h3>${esc(e.title)}</h3><strong class="saved">${esc(e.country)} · ${esc(e.date)}</strong><p>${esc(e.summary)}</p><p><strong>Why it fits:</strong> ${esc(e.fit)}</p><p><strong>IB theory:</strong> ${esc(e.theory)}</p><p><strong>Diagram:</strong> ${esc(e.diagram)}</p><p><strong>Evaluation:</strong> ${esc(e.evaluation)}</p><div class="web-citations"><strong>Sources</strong><ul>${(Array.isArray(e.sources)?e.sources:[]).map(s=>{const url=citedLink(s.url);return url?`<li><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(s.title||new URL(url).hostname)}</a></li>`:''}).join('')}</ul></div></article>`).join('')}</div><p class="saved">AI-generated study guidance. Source links were returned by the search; this does not establish that every claim is supported. Always read the original articles.</p>`;
-}catch(e){if(pending===controller&&target.isConnected&&mode.value==='web')target.textContent=e.name==='AbortError'?'The search was cancelled or timed out. Try a narrower request, or use the reference collection.':`${e.message} You can still use the reference collection.`}finally{clearTimeout(timer);if(pending===controller){pending=null;if(button.isConnected){button.disabled=false;button.textContent='Search the web with AI ✧'}}}}
-button.onclick=search;document.querySelectorAll('.rwe-suggestion').forEach(b=>b.onclick=()=>{input.value=b.textContent;search()});if(ready&&get('rwe-mode')==='web'){mode.value='web';mode.onchange()}mode.addEventListener('change',()=>save('rwe-mode',mode.value));window.addEventListener('hashchange',()=>controllerCleanup(),{once:true});function controllerCleanup(){if(pending)pending.abort()}}
-// Refresh only when this script loads on an existing Genie route.
-if(location.hash==='#genie')route();
+const archiveGenie = genie;
+
+function rweConnection() {
+  const config = window.RWE_CONFIG || {};
+  const cloud = config.supabase;
+  try {
+    const url = new URL(cloud?.rweEnabled ? cloud.url + '/functions/v1/rwe' : config.apiUrl);
+    if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) return null;
+    if (cloud?.rweEnabled && url.pathname === '/functions/v1/rwe') {
+      return { url: url.href, publishableKey: cloud.publishableKey, native: true };
+    }
+    if (url.pathname === '/api/rwe') return { url: url.href, native: false };
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function citedLink(raw) {
+  try {
+    const url = new URL(raw);
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function showRweResults(target, result, level) {
+  const count = result.examples.length;
+  target.innerHTML = `
+    <div class="section-title"><h2>${count === 3 ? 'Three web-sourced examples' : count + ' supported examples'}</h2></div>
+    <p>${esc(result.limitations || 'Read the cited sources to check the facts and their relevance.')}</p>
+    <div class="rwe-grid">${result.examples.map((example, index) => `
+      <article class="panel">
+        <span class="tag">${index + 1} · DeepSeek + web search · ${level}</span>
+        <h3>${esc(example.title)}</h3>
+        <strong class="saved">${esc(example.country)} · ${esc(example.date)}</strong>
+        <p>${esc(example.summary)}</p>
+        <p><strong>Why it fits:</strong> ${esc(example.fit)}</p>
+        <p><strong>IB theory:</strong> ${esc(example.theory)}</p>
+        <p><strong>Diagram:</strong> ${esc(example.diagram)}</p>
+        <p><strong>Evaluation:</strong> ${esc(example.evaluation)}</p>
+        <div class="web-citations"><strong>Sources</strong><ul>${(example.sources || []).map(source => {
+          const url = citedLink(source.url);
+          return url ? `<li><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(source.title || new URL(url).hostname)}</a></li>` : '';
+        }).join('')}</ul></div>
+      </article>`).join('')}</div>
+    <p class="saved">${esc(result.citationNote || 'Check AI-generated guidance against the original sources.')}</p>`;
+}
+
+genie = function () {
+  archiveGenie();
+  const connection = rweConnection();
+  const input = app.querySelector('#rwe-request');
+  const panel = input.closest('.panel');
+  const button = panel.querySelector('#find-rwe');
+  const archiveFind = button.onclick;
+  const target = document.querySelector('#rwe-results');
+  let pending = null;
+  panel.insertAdjacentHTML('afterbegin', `
+    <label for="rwe-mode">Example source</label>
+    <select id="rwe-mode">
+      <option value="archive">Reference collection</option>
+      <option value="web" disabled>DeepSeek + web search</option>
+    </select>
+    <p class="saved" id="rwe-mode-note" role="status"></p>
+    <div id="rwe-access" hidden>
+      <label for="rwe-class-code">Class submission code</label>
+      <input id="rwe-class-code" type="password" autocomplete="off" maxlength="256">
+    </div>`);
+  const mode = panel.querySelector('#rwe-mode');
+  const note = panel.querySelector('#rwe-mode-note');
+  const access = panel.querySelector('#rwe-access');
+  const code = panel.querySelector('#rwe-class-code');
+  if (typeof prefillStudentForm === 'function') prefillStudentForm(access, { code: '#rwe-class-code' });
+
+  function selectMode() {
+    pending?.abort();
+    pending = null;
+    const live = mode.value === 'web';
+    access.hidden = !live || !connection?.native;
+    button.disabled = false;
+    button.textContent = live ? 'Search the web with AI ✧' : 'Find my three examples ✧';
+    target.innerHTML = '';
+    note.textContent = live
+      ? (connection.native
+        ? 'DeepSeek receives your question and course level. Leave out personal information and read the cited sources.'
+        : 'Your question goes to Tavily for search and to DeepSeek for analysis. Leave out personal information and read the cited sources.')
+      : 'Search historical cases from the reference collection.';
+  }
+
+  async function search() {
+    if (mode.value === 'archive') return archiveFind();
+    if (pending) return;
+    const query = input.value.trim();
+    if (query.length < 8 || query.length > 400) {
+      target.textContent = 'Describe what you need in 8–400 characters.';
+      return;
+    }
+    const headers = { 'Content-Type': 'application/json' };
+    if (connection.native) {
+      if (!code.value.trim()) {
+        target.textContent = 'Enter your class submission code to use live search.';
+        code.focus();
+        return;
+      }
+      headers['X-Class-Code'] = code.value.trim();
+      if (connection.publishableKey) headers.apikey = connection.publishableKey;
+    }
+
+    const level = courseLevel();
+    save('rwe-request', query);
+    const controller = new AbortController();
+    pending = controller;
+    button.disabled = true;
+    button.textContent = 'Searching and checking sources…';
+    target.textContent = 'Looking for up to three examples with sources.';
+    try {
+      const response = await fetch(connection.url, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ query, level }),
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(100000)]),
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer'
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(result?.error || 'The search could not complete.');
+      if (!Array.isArray(result?.examples) || result.examples.length > 3 || typeof result.limitations !== 'string') {
+        throw new Error('The search returned an invalid answer.');
+      }
+      if (pending !== controller || !target.isConnected) return;
+      showRweResults(target, result, level);
+    } catch (error) {
+      if (pending !== controller || !target.isConnected) return;
+      target.textContent = error.name === 'TimeoutError' ? 'The search timed out. Try a narrower request.' : error.message;
+    } finally {
+      if (pending === controller) {
+        pending = null;
+        button.disabled = false;
+        button.textContent = 'Search the web with AI ✧';
+      }
+    }
+  }
+
+  mode.onchange = () => {
+    selectMode();
+    save('rwe-mode', mode.value);
+  };
+  button.onclick = search;
+  panel.querySelectorAll('.rwe-suggestion').forEach(suggestion => {
+    suggestion.onclick = () => {
+      input.value = suggestion.textContent;
+      search();
+    };
+  });
+
+  function enableLiveSearch() {
+    if (!panel.isConnected) return;
+    mode.options[1].disabled = false;
+    if (get('rwe-mode') === 'web') mode.value = 'web';
+    if (mode.value === 'web') selectMode();
+    else note.textContent = 'Choose live search for examples beyond the reference collection.';
+  }
+
+  selectMode();
+  if (connection?.native) {
+    note.textContent = 'Checking live search availability…';
+    const headers = connection.publishableKey ? { apikey: connection.publishableKey } : {};
+    fetch(connection.url + '/health', { headers, signal: AbortSignal.timeout(8000), credentials: 'omit', referrerPolicy: 'no-referrer' })
+      .then(async response => response.ok && (await response.json()).ready === true)
+      .catch(() => false)
+      .then(ready => {
+        if (!panel.isConnected) return;
+        if (ready) enableLiveSearch();
+        else note.textContent = 'Live search is unavailable. You can still search the reference collection.';
+      });
+  } else if (connection) {
+    enableLiveSearch();
+  }
+  window.addEventListener('hashchange', () => pending?.abort(), { once: true });
+};
+
+if (location.hash === '#genie') route();

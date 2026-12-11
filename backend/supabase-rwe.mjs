@@ -1,0 +1,125 @@
+import { PublicError, publicUrl, readRweBody, synthesisRequest, validateSearchResult } from './core.mjs';
+
+const defaultOrigin = 'https://andrewcraigbeijing.github.io';
+const routes = new Set(['/rwe', '/functions/v1/rwe']);
+const searchType = 'deepseek_web_search';
+
+function providerSources(message) {
+  const annotations = Array.isArray(message?.annotations) ? message.annotations : [];
+  const sources = new Map();
+  for (const entry of annotations) {
+    if (entry?.type !== 'url_citation') continue;
+    const citation = entry.url_citation ?? entry;
+    const url = publicUrl(citation.url);
+    if (!url) continue;
+    const title = typeof citation.title === 'string' ? citation.title.trim().slice(0, 300) : '';
+    sources.set(url, { url, title: title || new URL(url).hostname });
+  }
+  return [...sources.values()];
+}
+
+async function classCodeMatches(value, expected) {
+  if (!value || value.length > 256) return false;
+  const encoder = new TextEncoder();
+  const [actual, target] = await Promise.all([value, expected].map(async code =>
+    new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(code)))
+  ));
+  let difference = 0;
+  for (let i = 0; i < target.length; i++) difference |= actual[i] ^ target[i];
+  return difference === 0;
+}
+
+export function createSupabaseRweHandler(config, { fetch: fetcher = fetch } = {}) {
+  const origins = (config.SUBMISSION_ALLOWED_ORIGINS || defaultOrigin)
+    .split(',').map(origin => origin.trim()).filter(Boolean);
+  const databaseUrl = config.SUPABASE_URL?.replace(/\/$/, '');
+  const serviceKey = config.SUPABASE_SERVICE_ROLE_KEY;
+  const classCode = config.STUDENT_CLASS_CODE;
+  const model = config.DEEPSEEK_WEB_MODEL || 'deepseek-flash';
+  const configured = Boolean(config.DEEPSEEK_API_KEY && serviceKey && databaseUrl?.startsWith('https://') &&
+    classCode?.length >= 8 && classCode.length <= 256 && origins.length && /^[\w.-]+$/.test(model));
+
+  async function databaseRequest(path, method = 'GET', body) {
+    return fetcher(databaseUrl + '/rest/v1/' + path, {
+      method,
+      headers: { apikey: serviceKey, Authorization: 'Bearer ' + serviceKey, 'Content-Type': 'application/json' },
+      body,
+      signal: AbortSignal.timeout(10000)
+    });
+  }
+
+  return async request => {
+    const origin = request.headers.get('Origin');
+    const allowed = origins.includes(origin);
+    const headers = {
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      ...(allowed ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {})
+    };
+    const reply = (data, status = 200) => Response.json(data, { status, headers });
+    const path = new URL(request.url).pathname;
+    if (origin && !allowed) return reply({ error: 'This website is not allowed to use RWE Genie.' }, 403);
+    if (request.method === 'GET' && path.endsWith('/health') && routes.has(path.slice(0, -7))) {
+      if (!configured) return reply({ ready: false });
+      try {
+        const response = await databaseRequest('econ_rwe_usage?select=usage_day&limit=1');
+        return reply({ ready: response.ok });
+      } catch {
+        return reply({ ready: false });
+      }
+    }
+    if (!routes.has(path)) return reply({ error: 'Not found.' }, 404);
+    if (!allowed) return reply({ error: 'Open RWE Genie from Econ Studio.' }, 403);
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: {
+        ...headers,
+        'Access-Control-Allow-Methods': 'POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type, X-Class-Code, apikey',
+        'Access-Control-Max-Age': '600'
+      }});
+    }
+    if (request.method !== 'POST') return reply({ error: 'Use POST.' }, 405);
+    if (!configured) return reply({ error: 'Live web search is not connected yet.' }, 503);
+    if (!await classCodeMatches(request.headers.get('X-Class-Code'), classCode)) {
+      return reply({ error: 'Enter the class submission code your teacher gave you.' }, 403);
+    }
+
+    try {
+      const body = await readRweBody(request);
+      const query = typeof body?.query === 'string' ? body.query.trim() : '';
+      if (query.length < 8 || query.length > 400) throw new PublicError(400, 'query', 'Describe what you need in 8–400 characters.');
+      if (!['SL', 'HL'].includes(body?.level)) throw new PublicError(400, 'level', 'Choose SL or HL.');
+
+      const reservation = await databaseRequest('rpc/econ_reserve_rwe_search', 'POST', '{}');
+      const permit = reservation.ok ? await reservation.json() : null;
+      if (permit === false) return reply({ error: 'Today’s search allowance has been reached. Try the reference collection.' }, 429);
+      if (permit !== true) return reply({ error: 'The search allowance could not be checked. Try again later.' }, 503);
+
+      const completion = synthesisRequest(query, body.level, null, model);
+      // The native search response carries citations separately from generated text.
+      // Prompt for JSON and validate it locally, since some tool modes ignore JSON mode.
+      delete completion.response_format;
+      completion.tools = [{ type: searchType }];
+      completion.thinking = { type: 'disabled' };
+      const response = await fetcher('https://api.deepseek.com/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + config.DEEPSEEK_API_KEY },
+        body: JSON.stringify(completion),
+        signal: AbortSignal.timeout(75000)
+      });
+      if (response.status === 402) return reply({ error: 'Live search is unavailable. Ask the site owner to check DeepSeek billing.' }, 503);
+      if (!response.ok) return reply({ error: 'DeepSeek search is temporarily unavailable.' }, response.status === 429 ? 429 : 502);
+
+      const result = await response.json();
+      const message = result.choices?.[0]?.message;
+      const sources = providerSources(message);
+      if (!sources.length && result.choices?.[0]?.finish_reason === 'stop') {
+        return reply({ examples: [], limitations: 'DeepSeek returned no usable source links. Try a more specific topic or country.', method: searchType });
+      }
+      return reply(validateSearchResult(result, sources, searchType));
+    } catch (error) {
+      if (error instanceof PublicError) return reply({ error: error.message }, error.status);
+      return reply({ error: error.name === 'TimeoutError' ? 'The search timed out. Try a narrower request.' : 'Live search could not finish. Try again later.' }, 502);
+    }
+  };
+}
