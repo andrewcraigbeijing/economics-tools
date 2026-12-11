@@ -15,3 +15,22 @@ jobs:
         run: supabase functions deploy rwe --remote=fvylqvrcgtqoqdyenjce --no-verify-jwt --yes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      - name: Check the live connection from Econ Studio
+        run: |
+          for attempt in 1 2 3; do
+            if curl --fail --silent --show-error --max-time 15 \
+              -H 'Origin: https://andrewcraigbeijing.github.io' \
+              --dump-header /tmp/econ-rwe-headers \
+              --output /tmp/econ-rwe-health.json \
+              https://fvylqvrcgtqoqdyenjce.supabase.co/functions/v1/rwe/health; then
+              if grep -qi '^access-control-allow-origin: https://andrewcraigbeijing.github.io[[:space:]]*$' /tmp/econ-rwe-headers &&
+                jq -e '.ready == true' /tmp/econ-rwe-health.json >/dev/null; then
+                echo 'RWE Genie is ready for requests from Econ Studio.'
+                exit 0
+              fi
+              jq -c '{ready, status}' /tmp/econ-rwe-health.json
+            fi
+            if [ "$attempt" -lt 3 ]; then sleep 3; fi
+          done
+          echo 'The function deployed, but its browser readiness check did not pass.'
+          exit 1

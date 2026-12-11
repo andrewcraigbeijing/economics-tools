@@ -62,3 +62,25 @@ test('Wrong class codes and exhausted quotas stop before paid search', async () 
   assert.equal((await handler(request())).status, 429);
   assert.equal(calls, 1);
 });
+
+test('The browser can check readiness across origins without spending search quota', async () => {
+  let databaseCalls = 0;
+  const handler = createSupabaseRweHandler(config, { fetch: async url => {
+    databaseCalls++;
+    assert.equal(url, config.SUPABASE_URL + '/rest/v1/econ_rwe_usage?select=usage_day&limit=1');
+    return Response.json([]);
+  }});
+  const health = endpoint + '/health';
+  const preflight = await handler(new Request(health, {
+    method: 'OPTIONS',
+    headers: { Origin: origin, 'Access-Control-Request-Method': 'GET', 'Access-Control-Request-Headers': 'apikey' }
+  }));
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), origin);
+  assert.match(preflight.headers.get('Access-Control-Allow-Methods'), /GET/);
+  assert.equal(databaseCalls, 0);
+  const readiness = await handler(new Request(health, { headers: { Origin: origin } }));
+  assert.equal(readiness.headers.get('Access-Control-Allow-Origin'), origin);
+  assert.deepEqual(await readiness.json(), { ready: true });
+  assert.equal(databaseCalls, 1);
+});

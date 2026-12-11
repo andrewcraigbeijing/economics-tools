@@ -58,22 +58,24 @@ export function createSupabaseRweHandler(config, { fetch: fetcher = fetch } = {}
     };
     const reply = (data, status = 200) => Response.json(data, { status, headers });
     const path = new URL(request.url).pathname;
+    const isHealth = path.endsWith('/health') && routes.has(path.slice(0, -7));
     if (origin && !allowed) return reply({ error: 'This website is not allowed to use RWE Genie.' }, 403);
-    if (request.method === 'GET' && path.endsWith('/health') && routes.has(path.slice(0, -7))) {
-      if (!configured) return reply({ ready: false });
+    if (isHealth && request.method === 'GET') {
+      if (!configured) return reply({ ready: false, status: 'configuration_missing' });
       try {
         const response = await databaseRequest('econ_rwe_usage?select=usage_day&limit=1');
-        return reply({ ready: response.ok });
+        if (response.ok) return reply({ ready: true });
       } catch {
-        return reply({ ready: false });
+        // The public response contains no database error details.
       }
+      return reply({ ready: false, status: 'quota_unavailable' });
     }
-    if (!routes.has(path)) return reply({ error: 'Not found.' }, 404);
+    if (!isHealth && !routes.has(path)) return reply({ error: 'Not found.' }, 404);
     if (!allowed) return reply({ error: 'Open RWE Genie from Econ Studio.' }, 403);
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: {
         ...headers,
-        'Access-Control-Allow-Methods': 'POST, OPTIONS',
+        'Access-Control-Allow-Methods': isHealth ? 'GET, OPTIONS' : 'POST, OPTIONS',
         'Access-Control-Allow-Headers': 'Content-Type, X-Class-Code, apikey',
         'Access-Control-Max-Age': '600'
       }});

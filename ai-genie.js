@@ -166,8 +166,8 @@ genie = function () {
   selectMode();
   if (connection?.native) {
     note.textContent = 'Checking live search availability…';
-    const headers = connection.publishableKey ? { apikey: connection.publishableKey } : {};
-    fetch(connection.url + '/health', { headers, signal: AbortSignal.timeout(8000), credentials: 'omit', referrerPolicy: 'no-referrer' })
+    // This public check needs no credentials or custom headers.
+    fetch(connection.url + '/health', { signal: AbortSignal.timeout(8000), credentials: 'omit', referrerPolicy: 'no-referrer' })
       .then(async response => response.ok && (await response.json()).ready === true)
       .catch(() => false)
       .then(ready => {
