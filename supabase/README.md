@@ -106,9 +106,9 @@ existing disk-based submissions/teacher credentials.
    Live search is a teacher trial. The function checks active teacher keys
    against the existing teacher roster before reserving a search.
 2. In **SQL Editor**, run [the search quota migration](migrations/202612110001_rwe_usage.sql).
-   The table stores only the daily count. RWE Genie and IA Buddy share ten
-   search attempts per calendar day in China. The server reserves a slot
-   before calling DeepSeek.
+   Then run [the adjustable daily limit migration](migrations/202612110002_configurable_search_limit.sql).
+   It starts RWE Genie and IA Buddy at a shared limit of 30 search attempts
+   per calendar day in China. The server reserves a slot before calling DeepSeek.
 3. In GitHub Actions, run **Deploy Supabase RWE Genie** on `main`. If your
    `SUPABASE_ACCESS_TOKEN` has expired, replace the repository secret with a
    project-scoped Supabase token that can deploy Edge Functions.
@@ -124,3 +124,11 @@ accepts example links only if DeepSeek returns them as citation metadata. The
 feature may return fewer than three cases. The browser checks the health endpoint
 before making the live option available.
 See the [DeepSeek web-tools guide](https://api-docs.deepseek.com/guides/web_tools/).
+
+### Change the daily search allowance
+
+In Supabase **Table Editor → econ_rwe_settings**, edit the row’s `daily_limit`
+and save. Use a positive whole number or enter `0` to pause paid searches.
+Changes apply to the same day’s count and take effect without redeploying.
+This limit is set in Econ Studio. DeepSeek’s API pricing and balance apply
+separately.

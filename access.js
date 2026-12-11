@@ -109,8 +109,7 @@ const studyAreas = new Map([
     description: 'Connect theory to the world.',
     tools: [
       ['#genie', 'RWE Genie', 'Find real-world examples linked to economic ideas.'],
-      ['#ia-buddy', 'IA Buddy', 'Find and evaluate news articles for your commentary.'],
-      ['#sources', 'Reference shelf', 'Browse the sources behind the study materials.']
+      ['#ia-buddy', 'IA Buddy', 'Find and evaluate news articles for your commentary.']
     ]
   }],
   ['practice', {

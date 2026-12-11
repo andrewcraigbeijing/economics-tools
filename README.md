@@ -23,7 +23,7 @@ For functional verification, open each study area, search a concept, draw and un
 
 ## Reference-based study content
 
-`knowledge.js` contains original study summaries informed by the ten user-supplied reference documents. `study.js` adds unit filters, definition recall, command terms, a reference shelf and eight linked diagram/analysis/evaluation topics. Keep both files beside the original website files when deploying.
+`knowledge.js` contains original study summaries informed by the ten user-supplied reference documents. `study.js` adds unit filters, definition recall, command terms and eight linked diagram/analysis/evaluation topics. Keep both files beside the original website files when deploying.
 
 The collection currently contains 28 concepts and 12 command terms. It is not exhaustive SL/HL syllabus coverage. Source notes identify supporting documents; some definition references include PDF page positions, which may differ from printed numbering. Original PDFs and extracted textbook text are kept outside this repository and are not distributed by the website. The textbook text extraction has gaps; no damaged passages are presented as quotations. This is curated study content, not a full-document search or AI question-answering system.
 
@@ -44,7 +44,7 @@ Browser checks passed for SL/HL persistence and content filtering, three RWE res
 
 ## Expanded RWE archives and AI web search
 
-Three additional RWE archives (Macro: 74 pages; Micro: 31; Global: 46) are registered in the reference shelf. `archive-data.js` adds 24 original summaries to the earlier 12 examples, for 36 curated cases. Each has a PDF-page reference and a limitation. Archive-derived cases are not independently web-verified; selected questionable statements and outdated status claims are deliberately excluded. For example, the macro archive's claim of New Zealand abolishing minimum-wage legislation in 2008 is not used. Numerical impact claims from these archives are not copied into the example bank. Original PDFs remain outside the public repository.
+Three additional RWE archives (Macro: 74 pages; Micro: 31; Global: 46) are recorded as study sources. `archive-data.js` adds 24 original summaries to the earlier 12 examples, for 36 curated cases. Each has a PDF-page reference and a limitation. Archive-derived cases are not independently web-verified; selected questionable statements and outdated status claims are deliberately excluded. For example, the macro archive's claim of New Zealand abolishing minimum-wage legislation in 2008 is not used. Numerical impact claims from these archives are not copied into the example bank. Original PDFs remain outside the public repository.
 
 The RWE source selector distinguishes **reference collection** matching from **DeepSeek + web search**. The AI option stays unavailable until a valid public endpoint is configured in `rwe-config.js`. `ai-genie.js` sends only the request and course level, displays source citations, handles errors and keeps archive search available. No API key belongs in frontend configuration.
 
@@ -86,7 +86,7 @@ Browser tests use an isolated browser context and cover confidence persistence, 
 
 ## Marked exemplars and examiner commentary
 
-The reference shelf now includes 20 additional PDFs: five HL Paper 3 student responses and five paired commentaries, plus five SL Paper 2 responses and five paired commentaries (100 pages total). Together with the other uploads and past-paper compilations, there are now 38 registered reference documents.
+The marked-work collection draws on 20 additional PDFs: five HL Paper 3 student responses and five paired commentaries, plus five SL Paper 2 responses and five paired commentaries (100 pages total). Together with the other uploads and past-paper compilations, there are now 38 registered reference documents.
 
 Open `#exemplars` or **Marked work** for ten source-referenced study summaries. The cases show the assessed question total, the extended-response/recommendation mark, strengths, limitations and a concrete improvement. The global SL/HL selector limits availability; SL-labelled Paper 2 insights are also available to HL students. Filters cover component and topic/skill keywords. Writing, evaluation and practice-paper screens link to these insights. The study note is excluded from printed practice papers.
 

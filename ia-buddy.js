@@ -50,7 +50,7 @@ function iaBuddyPage() {
       <input id="ia-teacher-key" type="password" autocomplete="off" maxlength="256" required>
       <div class="controls">
         <button type="submit" disabled>Find articles</button>
-        <span class="saved">Teacher trial · 10 daily searches shared with RWE Genie</span>
+        <span class="saved">Teacher trial · Daily search allowance shared with RWE Genie</span>
       </div>
       <p id="ia-status" role="status">${url ? 'Checking search availability…' : 'Live search is unavailable.'}</p>
     </form>
