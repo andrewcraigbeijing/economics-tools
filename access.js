@@ -175,12 +175,38 @@ function endStudentSession() {
   entryLink.textContent = 'Choose login';
 }
 
+const toolMenu = document.querySelector('.tool-menu');
+const studyNav = document.querySelector('.study-navigation');
+toolMenu.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && toolMenu.open) {
+    toolMenu.open = false;
+    toolMenu.querySelector('summary').focus();
+  }
+});
+document.addEventListener('click', event => {
+  if (!toolMenu.open) return;
+  if (!toolMenu.contains(event.target)) toolMenu.open = false;
+  else if (event.target.closest('a')) {
+    toolMenu.open = false;
+    toolMenu.querySelector('summary').focus({ preventScroll: true });
+  }
+});
+
 const routeStudyTool = route;
 route = function () {
   const screen = location.hash.slice(1);
   const knownTool = [...nav.querySelectorAll('a')].some(link => link.hash === location.hash);
   const area = studyAreas.get(screen);
-  const page = knownTool || area || screen === 'student' ? screen : 'home';
+  const page = knownTool || area || ['study', 'student'].includes(screen) ? screen : 'home';
+  const currentArea = [...studyAreas].find(([, group]) => group.tools.some(([url]) => url === '#' + page));
+  for (const link of studyNav.querySelectorAll('a')) {
+    if (link.hash === '#' + (currentArea?.[0] || page)) {
+      link.setAttribute('aria-current', currentArea ? 'true' : 'page');
+    } else {
+      link.removeAttribute('aria-current');
+    }
+  }
+  toolMenu.open = false;
   studentLoginRequest?.abort();
   studentLoginRequest = null;
   if (['home', 'teacher', 'student'].includes(page)) endStudentSession();
