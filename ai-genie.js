@@ -56,22 +56,25 @@ async function requestLiveSearch(connection, payload, key, signal) {
 function showRweResults(target, result, level) {
   const count = result.examples.length;
   target.innerHTML = `
-    <div class="section-title"><h2>${count ? (count === 3 ? 'Three web-sourced examples' : count + ' supported web ' + (count === 1 ? 'example' : 'examples')) : 'No citable web examples found'}</h2></div>
-    <p>${esc(result.limitations || 'Read the cited sources to check the facts and their relevance.')}</p>
-    <div class="rwe-grid">${result.examples.map((example, index) => `
+    <div class="section-title"><h2>${count ? (count === 3 ? 'Three AI-suggested examples' : count + ' AI-suggested ' + (count === 1 ? 'example' : 'examples')) : 'No relevant examples found'}</h2></div>
+    <p>${esc(result.limitations || 'Check each example against a reliable source before using it.')}</p>
+    <div class="rwe-grid">${result.examples.map((example, index) => {
+      const links = (Array.isArray(example.sources) ? example.sources : []).flatMap(source => {
+        const url = citedLink(source.url);
+        return url ? [`<li><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(source.title || new URL(url).hostname)}</a></li>`] : [];
+      });
+      return `
       <article class="panel">
-        <span class="tag">${index + 1} · Web-sourced case · ${level}</span>
+        <span class="tag">${index + 1} · ${links.length ? 'Web search' : 'Unverified AI suggestion'} · ${level}</span>
         <h3>${esc(example.title)}</h3>
         <strong class="saved">${esc(example.country)} · ${esc(example.date)}</strong>
         <p>${esc(example.summary)}</p>
         <p><strong>Why it may fit:</strong> ${esc(example.fit)}</p>
         <p><strong>Evaluation angle:</strong> ${esc(example.evaluation)}</p>
         <details><summary>IB theory and diagram</summary><p><strong>Theory:</strong> ${esc(example.theory)}</p><p><strong>Diagram:</strong> ${esc(example.diagram)}</p></details>
-        <div class="web-citations"><strong>Sources</strong><ul>${(example.sources || []).map(source => {
-          const url = citedLink(source.url);
-          return url ? `<li><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(source.title || new URL(url).hostname)}</a></li>` : '';
-        }).join('')}</ul></div>
-      </article>`).join('')}</div>
+        ${links.length ? `<div class="web-citations"><strong>Source links</strong><ul>${links.join('')}</ul></div>` : '<p class="saved">No source link supplied. Check that this event and its details are accurate before using it.</p>'}
+      </article>`;
+    }).join('')}</div>
     ${count ? `<p class="saved">${esc(result.citationNote || 'Check AI-generated guidance against the original sources.')}</p>` : ''}`;
 }
 
@@ -112,7 +115,7 @@ genie = function () {
     target.innerHTML = '';
     note.textContent = live
       ? (connection.native
-        ? 'Live search is open to teachers during the trial and has a shared daily limit. DeepSeek receives your question and course level. Leave out personal information and read the cited sources.'
+        ? 'Live search is open to teachers during the trial and has a shared daily limit. DeepSeek receives your question and course level. Leave out personal information. Verify suggestions, especially when no source link is supplied.'
         : 'Your question goes to Tavily for search and to DeepSeek for analysis. Leave out personal information and read the cited sources.')
       : 'Search historical cases from the reference collection.';
   }
@@ -137,8 +140,8 @@ genie = function () {
     const controller = new AbortController();
     pending = controller;
     button.disabled = true;
-    button.textContent = 'Searching and checking sources…';
-    target.textContent = 'Looking for up to three examples with sources.';
+    button.textContent = 'Searching for examples…';
+    target.textContent = 'Looking for up to three relevant examples.';
     target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     try {
       const result = await requestLiveSearch(connection, { query, level }, key, controller.signal);

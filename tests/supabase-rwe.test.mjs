@@ -81,7 +81,7 @@ test('Response-level web citations support a broad economics topic without trust
   assert.deepEqual(result.examples[0].sources, [{ title: 'Original policy report', url: source }]);
 });
 
-test('A search with no provider citations explains the empty answer instead of presenting invented links', async () => {
+test('RWE suggestions without provider citations remain visible but are clearly unverified', async () => {
   const handler = createSupabaseRweHandler(config, { fetch: async (url) => {
     if (url.startsWith(teacherLookup)) return Response.json([{ id: 'teacher-1' }]);
     if (url.endsWith('/rpc/econ_reserve_rwe_search')) return Response.json(true);
@@ -92,8 +92,24 @@ test('A search with no provider citations explains the empty answer instead of p
   const response = await handler(request());
   assert.equal(response.status, 200);
   const result = await response.json();
-  assert.deepEqual(result.examples, []);
-  assert.match(result.limitations, /no citable example links/i);
+  assert.equal(result.examples.length, 1);
+  assert.deepEqual(result.examples[0].sources, []);
+  assert.match(result.limitations, /no verified source link/i);
+  assert.ok(!JSON.stringify(result).includes('made-up.example.org'));
+});
+
+test('RWE suggestions may omit the source list entirely', async () => {
+  const { sources: _sources, ...unlinked } = example;
+  const handler = createSupabaseRweHandler(config, { fetch: async url => {
+    if (url.startsWith(teacherLookup)) return Response.json([{ id: 'teacher-1' }]);
+    if (url.endsWith('/rpc/econ_reserve_rwe_search')) return Response.json(true);
+    return Response.json({ choices: [{ finish_reason: 'stop', message: {
+      content: JSON.stringify({ examples: [unlinked], limitations: '' })
+    } }] });
+  } });
+  const response = await handler(request());
+  assert.equal(response.status, 200);
+  assert.deepEqual((await response.json()).examples[0].sources, []);
 });
 
 test('Guests, invalid keys, unrelated websites and exhausted quotas stop before paid search', async () => {

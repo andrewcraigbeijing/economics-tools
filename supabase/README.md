@@ -120,9 +120,12 @@ existing disk-based submissions/teacher credentials.
    on the original article, since dates shown by the AI can be wrong.
 
 Supabase calls DeepSeek Flash with DeepSeek’s hosted web-search tool. Econ Studio
-accepts example links only if DeepSeek returns them as citation metadata. The
-feature may return fewer than three cases. The browser checks the health endpoint
-before making the live option available.
+shows example links only if DeepSeek returns them as citation metadata. RWE Genie
+can also show examples without links; these are labelled as unverified AI
+suggestions and should be checked independently before use. IA Buddy still
+requires article links because its purpose is to find articles. The feature may
+return fewer than three cases. The browser checks the health endpoint before
+making the live option available.
 See the [DeepSeek web-tools guide](https://api-docs.deepseek.com/guides/web_tools/).
 
 ### Change the daily search allowance

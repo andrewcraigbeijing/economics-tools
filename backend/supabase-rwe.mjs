@@ -135,9 +135,6 @@ export function createSupabaseRweHandler(config, { fetch: fetcher = fetch } = {}
         }
         return reply(validateIaArticles(choice, sources, window));
       }
-      if (!sources.length && choice?.finish_reason === 'stop') {
-        return reply({ examples: [], limitations: 'The web search returned no citable example links. Try naming a specific policy, place or period. No examples have been invented.', method: searchType });
-      }
       return reply(validateSearchResult(result, sources, searchType));
     } catch (error) {
       if (error instanceof PublicError) return reply({ error: error.message }, error.status);
