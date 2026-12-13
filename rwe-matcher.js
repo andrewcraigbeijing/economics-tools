@@ -3,7 +3,7 @@
   const stop = new Set('a an and are as at be can case could do economic economics effect effects example examples find for from give how i in international is it me my need of on or please policies policy real related show some that the their these this three to use using want what when where which with world would year'.split(' '));
   const aliases = new Map([
     ['uk', 'United Kingdom'], ['u.k.', 'United Kingdom'], ['usa', 'United States'],
-    ['u.s.', 'United States'], ['south korea', 'Korea, Rep.'],
+    ['u.s.', 'United States'], ['south korea', 'South Korea'],
     ['ivory coast', "Cote d'Ivoire"], ['russia', 'Russian Federation'],
     ['egypt', 'Egypt, Arab Rep.'], ['iran', 'Iran, Islamic Rep.']
   ]);
@@ -48,13 +48,14 @@
     for (const item of cases) {
       if (level !== 'HL' && item.level === 'HL') continue;
       if (country && !(item.country?.toLowerCase() === country.country.toLowerCase() ||
+        item.countries?.some(name => name.toLowerCase() === country.country.toLowerCase()) ||
         item.where?.toLowerCase().includes(country.country.toLowerCase()))) continue;
       if (years.length && !years.some(year => String(item.year || '') === year ||
-        (!item.year && item.where?.includes(year)))) continue;
+        item.years?.includes(year) || (!item.year && item.where?.includes(year)))) continue;
 
       const topicWords = words(item.topic);
       const titleWords = words(item.title);
-      const tagWords = words((item.tags || []).join(' '));
+      const tagWords = words((item.tags || []).join(' ') + ' ' + (item.search || ''));
       const detailWords = words((item.fact || '') + ' ' + (item.use || ''));
       const matched = [];
       let score = 0;
@@ -67,7 +68,8 @@
       if (terms.length > 1 && matched.length < 2) continue;
       if (!terms.length && !country && !years.length) continue;
       if (!score) score = 1;
-      score += 6;
+      score += item.rank ? item.rank * 3 : 6;
+      if (item.scopeCheck) score -= 3;
       if (policy && /\b(interest rates?|quantitative easing|asset purchases?|central bank)\b/i.test(
         (item.title || '') + ' ' + (item.fact || ''))) score += 5;
       matches.push({ case: item, score, matched });

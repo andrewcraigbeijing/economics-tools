@@ -44,9 +44,9 @@ Browser checks passed for SL/HL persistence and content filtering, three RWE res
 
 ## Expanded RWE archives and AI web search
 
-Three additional RWE archives (Macro: 74 pages; Micro: 31; Global: 46) are recorded as study sources. `archive-data.js` adds 24 original summaries to the earlier 12 examples, for 36 curated cases. Each has a PDF-page reference and a limitation. Archive-derived cases are not independently web-verified; selected questionable statements and outdated status claims are deliberately excluded. For example, the macro archive's claim of New Zealand abolishing minimum-wage legislation in 2008 is not used. Numerical impact claims from these archives are not copied into the example bank. Original PDFs remain outside the public repository.
+Three additional RWE archives (Macro: 74 pages; Micro: 31; Global: 46) are recorded as study sources. `archive-data.js` adds 24 original summaries to the earlier 12 examples. `reviewed-rwe-data.js` adds 137 cases from the two reviewed case sheets of `RWE_Archives_Reviewed_Cases.xlsx`, for 173 searchable cases in total. The original PDFs, workbook and verbatim archive extracts remain outside the public repository. The importer `scripts/build_reviewed_rwe.py` reads only the reviewed case sheets.
 
-No spreadsheet catalogue is loaded into RWE Genie. `genie-data.js` and `archive-data.js` hold the 36 curated summaries; `rwe-matcher.js` ranks their relevance. Archive-derived cases still require checking against the cited PDF pages before use in assessed work.
+`rwe-matcher.js` ranks all cases by topic, place, date and editorial rank. The reviewed cases display their supplied archive page and two research links. Twenty-five reviewed entries are flagged as needing a final check that cited sources support the claim; the site displays that caution and lowers their search rank. All cases still require checking against original sources before assessed use.
 
 The RWE source selector distinguishes **reference collection** matching from **DeepSeek + web search**. `ai-genie.js` sends only the request and course level, displays source citations, handles errors and keeps reference search available. No API key belongs in frontend configuration. The current Supabase DeepSeek route is a teacher-only trial; a successful deployment check does not establish that a paid model request will succeed.
 
