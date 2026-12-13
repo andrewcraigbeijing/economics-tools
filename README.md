@@ -34,7 +34,7 @@ Browser validation covered unit filtering, concept search and recall, command te
 ## RWE Genie, course levels and practice papers
 
 - The header SL/HL selector persists in browser storage. HL adds asymmetric information, monopoly and multiplier concepts, monopoly/multiplier drawing and writing topics, and Paper 3. Paper 2 remains common to both levels.
-- RWE Genie searches 172 reference entries: 36 curated historical cases, 12 reviewed cases with two public source links each, and 124 archive leads marked as unverified. It returns up to three supported matches and gives a no-match message for unsupported topic, country or year requests. Reference search does not call an AI model or browse current news.
+- RWE Genie searches 36 curated historical cases from the supplied textbooks and PDF archives. It returns up to three supported matches and gives a no-match message for unsupported requests. Reference search does not call an AI model or browse current news.
 - The practice generator in `features.js` creates original, unofficial questions. Paper 1: 75 minutes, three choices, answer one, 25 marks. Paper 2: 105 minutes, two choices, answer one, 40 marks. HL Paper 3: 105 minutes, two compulsory questions, 60 marks. Format references: uploaded Economics Syllabus 2024.pdf, PDF pages 66–68.
 - Paper 1 supports every unit; data/policy scenarios currently cover units 2–4. Unit-focused papers are narrower than full mixed-unit mocks. Synthetic data and simplified calculation assumptions are explicit. Question/answer-guidance quality has not been IB validated. There is no automatic grading.
 - Download questions as text or use Print / Save PDF. Print output excludes answer guidance and controls. Generated papers last until navigation/reload; download papers you want to keep.
@@ -46,13 +46,13 @@ Browser checks passed for SL/HL persistence and content filtering, three RWE res
 
 Three additional RWE archives (Macro: 74 pages; Micro: 31; Global: 46) are recorded as study sources. `archive-data.js` adds 24 original summaries to the earlier 12 examples, for 36 curated cases. Each has a PDF-page reference and a limitation. Archive-derived cases are not independently web-verified; selected questionable statements and outdated status claims are deliberately excluded. For example, the macro archive's claim of New Zealand abolishing minimum-wage legislation in 2008 is not used. Numerical impact claims from these archives are not copied into the example bank. Original PDFs remain outside the public repository.
 
-The teacher-supplied `RWE_Archives_Searchable_Catalogue.xlsx` replaces the earlier 1,000-entry spreadsheet. `rwe-archive-catalogue.js` contains 12 reviewed cases with two supplied public links each, plus 124 searchable leads into the Micro, Macro and Global PDFs. The archive leads have no verified public links and are labelled as unverified in results; the original workbook and transcription text stay private. The import excludes an inaccurate archive claim that New Zealand abolished minimum-wage legislation. Rebuild with `python scripts/import-rwe-archives.py INPUT.xlsx rwe-archive-catalogue.js`. `rwe-matcher.js` ranks by topic, place and year, with reviewed and curated cases favoured over archive leads. Students must still check cited pages and public sources before using a claim.
+No spreadsheet catalogue is loaded into RWE Genie. `genie-data.js` and `archive-data.js` hold the 36 curated summaries; `rwe-matcher.js` ranks their relevance. Archive-derived cases still require checking against the cited PDF pages before use in assessed work.
 
 The RWE source selector distinguishes **reference collection** matching from **DeepSeek + web search**. `ai-genie.js` sends only the request and course level, displays source citations, handles errors and keeps reference search available. No API key belongs in frontend configuration. The current Supabase DeepSeek route is a teacher-only trial; a successful deployment check does not establish that a paid model request will succeed.
 
 The active web-search backend is the Supabase Edge Function described in [supabase/README.md](supabase/README.md). Its key remains an Edge Function secret. The Cloudflare implementation in [backend/README.md](backend/README.md) is an alternative deployment path, not the active website backend. Live search has not been validated with a real teacher key and a paid model response.
 
-The static site still runs with `python3 -m http.server 3000 --bind 0.0.0.0`. Deploy all frontend scripts listed in `index.html`, including `archive-data.js`, `rwe-archive-catalogue.js`, `rwe-config.js` and `ai-genie.js`. Backend deployment is separate from GitHub Pages.
+The static site still runs with `python3 -m http.server 3000 --bind 0.0.0.0`. Deploy all frontend scripts listed in `index.html`, including `archive-data.js`, `rwe-config.js` and `ai-genie.js`. Backend deployment is separate from GitHub Pages.
 
 ## AI provider
 

@@ -1,4 +1,4 @@
-/* Small, deterministic catalogue search. Never treats a suggested policy as an observed event. */
+/* Deterministic matching for the curated textbook and archive examples. */
 (function () {
   const stop = new Set('a an and are as at be can case could do economic economics effect effects example examples find for from give how i in international is it me my need of on or please policies policy real related show some that the their these this three to use using want what when where which with world would year'.split(' '));
   const aliases = new Map([
@@ -51,7 +51,6 @@
         item.where?.toLowerCase().includes(country.country.toLowerCase()))) continue;
       if (years.length && !years.some(year => String(item.year || '') === year ||
         (!item.year && item.where?.includes(year)))) continue;
-      if (policy && item.kind === 'indicator') continue;
 
       const topicWords = words(item.topic);
       const titleWords = words(item.title);
@@ -68,7 +67,7 @@
       if (terms.length > 1 && matched.length < 2) continue;
       if (!terms.length && !country && !years.length) continue;
       if (!score) score = 1;
-      score += item.kind === 'reviewed' ? 12 : item.kind === 'archiveLead' ? -5 : 6;
+      score += 6;
       if (policy && /\b(interest rates?|quantitative easing|asset purchases?|central bank)\b/i.test(
         (item.title || '') + ' ' + (item.fact || ''))) score += 5;
       matches.push({ case: item, score, matched });
