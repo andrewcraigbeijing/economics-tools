@@ -1,6 +1,6 @@
 /* Small, deterministic catalogue search. Never treats a suggested policy as an observed event. */
 (function () {
-  const stop = new Set('a an and are as at be can case could do example examples find for from give how i in is it me my need of on or please real related show some that the their these this three to use using want what when where which with world would year'.split(' '));
+  const stop = new Set('a an and are as at be can case could do economic economics effect effects example examples find for from give how i in international is it me my need of on or please policies policy real related show some that the their these this three to use using want what when where which with world would year'.split(' '));
   const aliases = new Map([
     ['uk', 'United Kingdom'], ['u.k.', 'United Kingdom'], ['usa', 'United States'],
     ['u.s.', 'United States'], ['south korea', 'Korea, Rep.'],
@@ -65,9 +65,12 @@
         if (weight) { score += weight; matched.push(term); }
       }
       if (terms.length && score < 4) continue;
+      if (terms.length > 1 && matched.length < 2) continue;
       if (!terms.length && !country && !years.length) continue;
       if (!score) score = 1;
-      if (item.kind !== 'indicator') score += 2;
+      score += item.kind === 'reviewed' ? 12 : item.kind === 'archiveLead' ? -5 : 6;
+      if (policy && /\b(interest rates?|quantitative easing|asset purchases?|central bank)\b/i.test(
+        (item.title || '') + ' ' + (item.fact || ''))) score += 5;
       matches.push({ case: item, score, matched });
     }
     matches.sort((a, b) => b.score - a.score || (b.case.year || 0) - (a.case.year || 0) ||
