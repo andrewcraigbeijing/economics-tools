@@ -123,9 +123,12 @@ Supabase calls DeepSeek Flash with DeepSeek’s hosted web-search tool. Econ Stu
 shows example links only if DeepSeek returns them as citation metadata. RWE Genie
 can also show examples without links; these are labelled as unverified AI
 suggestions and should be checked independently before use. IA Buddy still
-requires article links because its purpose is to find articles. The feature may
-return fewer than three cases. The browser checks the health endpoint before
-making the live option available.
+requires article links because its purpose is to find articles. It favours
+established news outlets and can show a link from one of those outlets when
+DeepSeek omits citation metadata. Such a link is labelled as AI-suggested; the
+student must open it to confirm the article exists and check its publication
+date. The feature may return fewer than three cases. The browser checks the
+health endpoint before making the live option available.
 See the [DeepSeek web-tools guide](https://api-docs.deepseek.com/guides/web_tools/).
 
 ### Change the daily search allowance

@@ -130,9 +130,6 @@ export function createSupabaseRweHandler(config, { fetch: fetcher = fetch } = {}
       const choice = result?.choices?.[0];
       const sources = providerSources(result, choice);
       if (ia) {
-        if (!sources.length && choice?.finish_reason === 'stop') {
-          return reply({ articles: [], limitations: 'The web search returned no citable article links. Try a more specific topic, country or policy.' });
-        }
         return reply(validateIaArticles(choice, sources, window));
       }
       return reply(validateSearchResult(result, sources, searchType));

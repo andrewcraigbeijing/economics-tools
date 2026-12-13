@@ -188,5 +188,39 @@ test('IA Buddy shares teacher access and quota and keeps only cited articles wit
   const response = await search(teacherKey, '2026-12-11');
   assert.equal(response.status, 200);
   assert.equal(calls.length, 4);
-  assert.deepEqual((await response.json()).articles, [{ ...articles[0], title: 'Original news article' }]);
+  assert.deepEqual((await response.json()).articles, [{ ...articles[0], title: 'Original news article', linkBasis: 'search_citation' }]);
+});
+
+test('IA Buddy searches established outlets and labels an uncited outlet link as an AI suggestion', async () => {
+  const reuters = 'https://www.reuters.com/world/europe/a-policy-change-2026-04-01/';
+  const candidates = [
+    { url: reuters, title: 'Government announces policy change', publisher: 'Untrusted model label',
+      publishedOn: '2026-04-01', topic: 'Supply-side policy', fit: 'The policy could affect productive capacity.',
+      keyConcept: 'Intervention', question: 'How might the policy affect potential output?' },
+    { url: 'https://www.reuters.com.fake.example/article', title: 'Spoofed outlet', publisher: 'Reuters',
+      publishedOn: '2026-04-01', topic: 'Supply-side policy', fit: 'Fake.', keyConcept: 'Intervention', question: 'Fake?' },
+    { url: 'https://www.apnews.com/old-article', title: 'Old article', publisher: 'AP News',
+      publishedOn: '2024-01-01', topic: 'Supply-side policy', fit: 'Old.', keyConcept: 'Intervention', question: 'Old?' }
+  ];
+  const handler = createSupabaseRweHandler(config, { fetch: async (url, options) => {
+    if (url.startsWith(teacherLookup)) return Response.json([{ id: 'teacher-1' }]);
+    if (url.endsWith('/rpc/econ_reserve_rwe_search')) return Response.json(true);
+    const body = JSON.parse(options.body);
+    assert.match(body.messages[0].content, /Reuters, AP News, BBC News/);
+    assert.match(body.messages[0].content, /site-specific searches/);
+    return Response.json({ choices: [{ finish_reason: 'stop', message: {
+      content: JSON.stringify({ articles: candidates, limitations: '' })
+    } }] });
+  } });
+  const response = await handler(new Request(endpoint + '/ia', {
+    method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json', Authorization: 'Bearer ' + teacherKey },
+    body: JSON.stringify({ query: 'interventionist supply side policy', unit: 'macroeconomics', writingDate: '2026-12-11' })
+  }));
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.articles.length, 1);
+  assert.equal(result.articles[0].url, reuters);
+  assert.equal(result.articles[0].publisher, 'Reuters');
+  assert.equal(result.articles[0].linkBasis, 'ai_suggestion');
+  assert.match(result.limitations, /confirm the article exists/i);
 });

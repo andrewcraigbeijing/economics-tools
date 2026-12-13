@@ -10,6 +10,7 @@ function showIaArticles(target, result) {
       return `<article class="panel">
         <h3><a href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(article.title)}</a></h3>
         <p>${esc(article.publisher)} · <time datetime="${esc(article.publishedOn)}">${esc(article.publishedOn)}</time></p>
+        ${article.linkBasis === 'ai_suggestion' ? '<p class="saved">AI-suggested link · Open the original article to confirm it exists and check its publication date.</p>' : ''}
         <p><strong>Topic:</strong> ${esc(article.topic)}</p>
         <p><strong>Why it fits:</strong> ${esc(article.fit)}</p>
         <p><strong>Possible key concept:</strong> ${esc(article.keyConcept)}</p>
@@ -27,7 +28,7 @@ function iaBuddyPage() {
   }).formatToParts();
   const date = Object.fromEntries(today.map(({ type, value }) => [type, value]));
 
-  app.innerHTML = intro('IA Buddy', 'Find news articles you could use for an IB Economics commentary.') + `
+  app.innerHTML = intro('IA Buddy', 'Find recent economics news articles from established outlets for a possible IB Economics commentary.') + `
     <form id="ia-search-form" class="panel">
       <label for="ia-topic">Topic or policy</label>
       <input id="ia-topic" name="query" required minlength="8" maxlength="400" placeholder="e.g. A recent city congestion charge">
@@ -45,7 +46,7 @@ function iaBuddyPage() {
           <input id="ia-writing-date" name="writingDate" type="date" required value="${date.year}-${date.month}-${date.day}">
         </div>
       </div>
-      <p class="saved">Search covers the year leading up to your writing date. DeepSeek receives the topic, unit and date range. Leave out personal information.</p>
+      <p class="saved">Search covers the year leading up to your writing date and looks across established news outlets. DeepSeek receives the topic, unit and date range. Leave out personal information. Check every suggested article and its date yourself.</p>
       <label for="ia-teacher-key">Teacher login key</label>
       <input id="ia-teacher-key" type="password" autocomplete="off" maxlength="256" required>
       <div class="controls">
@@ -83,7 +84,7 @@ function iaBuddyPage() {
     pending = controller;
     button.disabled = true;
     target.replaceChildren();
-    status.textContent = 'Searching for up to three articles…';
+    status.textContent = 'Searching established news outlets for up to three articles…';
     try {
       const result = await requestLiveSearch({ ...connection, url }, payload, key, controller.signal);
       if (!Array.isArray(result?.articles) || result.articles.length > 3) {
@@ -92,6 +93,7 @@ function iaBuddyPage() {
       if (!form.isConnected) return;
       status.textContent = '';
       showIaArticles(target, result);
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (error) {
       if (form.isConnected) status.textContent = error.name === 'TimeoutError'
         ? 'The search timed out. Try a more specific topic.' : error.message;
