@@ -5,13 +5,17 @@ const defaultOrigin = 'https://andrewcraigbeijing.github.io';
 const routes = new Set(['/rwe', '/functions/v1/rwe', '/rwe/ia', '/functions/v1/rwe/ia']);
 const searchType = 'deepseek_web_search';
 
-function providerSources(message) {
-  const annotations = Array.isArray(message?.annotations) ? message.annotations : [];
+function providerSources(result, choice) {
+  // Provider search citations can appear on the message, choice or response.
+  // Never treat URLs written in generated answer text as verified citations.
+  const annotations = [result, choice, choice?.message]
+    .flatMap(scope => ['annotations', 'citations', 'references', 'search_results', 'web_search_results']
+      .flatMap(field => Array.isArray(scope?.[field]) ? scope[field] : []));
   const sources = new Map();
   for (const entry of annotations) {
-    if (entry?.type !== 'url_citation') continue;
+    if (!entry || (entry.type && !['url_citation', 'web_search_result'].includes(entry.type))) continue;
     const citation = entry.url_citation ?? entry;
-    const url = publicUrl(citation.url);
+    const url = publicUrl(typeof citation === 'string' ? citation : citation.url ?? citation.link);
     if (!url) continue;
     const title = typeof citation.title === 'string' ? citation.title.trim().slice(0, 300) : '';
     sources.set(url, { url, title: title || new URL(url).hostname });
@@ -124,15 +128,15 @@ export function createSupabaseRweHandler(config, { fetch: fetcher = fetch } = {}
 
       const result = await response.json();
       const choice = result?.choices?.[0];
-      const sources = providerSources(choice?.message);
+      const sources = providerSources(result, choice);
       if (ia) {
         if (!sources.length && choice?.finish_reason === 'stop') {
-          return reply({ articles: [], limitations: 'DeepSeek returned no usable source links. Try a more specific topic or country.' });
+          return reply({ articles: [], limitations: 'The web search returned no citable article links. Try a more specific topic, country or policy.' });
         }
         return reply(validateIaArticles(choice, sources, window));
       }
       if (!sources.length && choice?.finish_reason === 'stop') {
-        return reply({ examples: [], limitations: 'DeepSeek returned no usable source links. Try a more specific topic or country.', method: searchType });
+        return reply({ examples: [], limitations: 'The web search returned no citable example links. Try naming a specific policy, place or period. No examples have been invented.', method: searchType });
       }
       return reply(validateSearchResult(result, sources, searchType));
     } catch (error) {

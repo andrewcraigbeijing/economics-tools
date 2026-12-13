@@ -56,24 +56,23 @@ async function requestLiveSearch(connection, payload, key, signal) {
 function showRweResults(target, result, level) {
   const count = result.examples.length;
   target.innerHTML = `
-    <div class="section-title"><h2>${count === 3 ? 'Three web-sourced examples' : count + ' supported examples'}</h2></div>
+    <div class="section-title"><h2>${count ? (count === 3 ? 'Three web-sourced examples' : count + ' supported web ' + (count === 1 ? 'example' : 'examples')) : 'No citable web examples found'}</h2></div>
     <p>${esc(result.limitations || 'Read the cited sources to check the facts and their relevance.')}</p>
     <div class="rwe-grid">${result.examples.map((example, index) => `
       <article class="panel">
-        <span class="tag">${index + 1} · DeepSeek + web search · ${level}</span>
+        <span class="tag">${index + 1} · Web-sourced case · ${level}</span>
         <h3>${esc(example.title)}</h3>
         <strong class="saved">${esc(example.country)} · ${esc(example.date)}</strong>
         <p>${esc(example.summary)}</p>
-        <p><strong>Why it fits:</strong> ${esc(example.fit)}</p>
-        <p><strong>IB theory:</strong> ${esc(example.theory)}</p>
-        <p><strong>Diagram:</strong> ${esc(example.diagram)}</p>
-        <p><strong>Evaluation:</strong> ${esc(example.evaluation)}</p>
+        <p><strong>Why it may fit:</strong> ${esc(example.fit)}</p>
+        <p><strong>Evaluation angle:</strong> ${esc(example.evaluation)}</p>
+        <details><summary>IB theory and diagram</summary><p><strong>Theory:</strong> ${esc(example.theory)}</p><p><strong>Diagram:</strong> ${esc(example.diagram)}</p></details>
         <div class="web-citations"><strong>Sources</strong><ul>${(example.sources || []).map(source => {
           const url = citedLink(source.url);
           return url ? `<li><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(source.title || new URL(url).hostname)}</a></li>` : '';
         }).join('')}</ul></div>
       </article>`).join('')}</div>
-    <p class="saved">${esc(result.citationNote || 'Check AI-generated guidance against the original sources.')}</p>`;
+    ${count ? `<p class="saved">${esc(result.citationNote || 'Check AI-generated guidance against the original sources.')}</p>` : ''}`;
 }
 
 genie = function () {
@@ -140,6 +139,7 @@ genie = function () {
     button.disabled = true;
     button.textContent = 'Searching and checking sources…';
     target.textContent = 'Looking for up to three examples with sources.';
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     try {
       const result = await requestLiveSearch(connection, { query, level }, key, controller.signal);
       if (!Array.isArray(result?.examples) || result.examples.length > 3 || typeof result.limitations !== 'string') {
@@ -147,9 +147,11 @@ genie = function () {
       }
       if (pending !== controller || !target.isConnected) return;
       showRweResults(target, result, level);
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (error) {
       if (pending !== controller || !target.isConnected) return;
       target.textContent = error.name === 'TimeoutError' ? 'The search timed out. Try a narrower request.' : error.message;
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } finally {
       if (pending === controller) {
         pending = null;

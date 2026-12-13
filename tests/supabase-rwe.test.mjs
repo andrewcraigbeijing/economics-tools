@@ -60,6 +60,42 @@ test('Active teachers can search without a class code and receive only confirmed
   assert.deepEqual(result.examples[0].sources, [{ title: 'Research article', url: source }]);
 });
 
+test('Response-level web citations support a broad economics topic without trusting model-written links', async () => {
+  const handler = createSupabaseRweHandler(config, { fetch: async (url, options) => {
+    if (url.startsWith(teacherLookup)) return Response.json([{ id: 'teacher-1' }]);
+    if (url.endsWith('/rpc/econ_reserve_rwe_search')) return Response.json(true);
+    const body = JSON.parse(options.body);
+    assert.match(body.messages[0].content, /broad concept rather than a named event/);
+    assert.equal(JSON.parse(body.messages[1].content).studentRequest, 'Find an example of a sugary drinks tax.');
+    return Response.json({
+      search_results: [{ title: 'Original policy report', link: source }],
+      choices: [{ finish_reason: 'stop', message: {
+        content: JSON.stringify({ examples: [example], limitations: '' })
+      } }]
+    });
+  } });
+  const response = await handler(request());
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.examples.length, 1);
+  assert.deepEqual(result.examples[0].sources, [{ title: 'Original policy report', url: source }]);
+});
+
+test('A search with no provider citations explains the empty answer instead of presenting invented links', async () => {
+  const handler = createSupabaseRweHandler(config, { fetch: async (url) => {
+    if (url.startsWith(teacherLookup)) return Response.json([{ id: 'teacher-1' }]);
+    if (url.endsWith('/rpc/econ_reserve_rwe_search')) return Response.json(true);
+    return Response.json({ choices: [{ finish_reason: 'stop', message: {
+      content: JSON.stringify({ examples: [example], limitations: '' })
+    } }] });
+  } });
+  const response = await handler(request());
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.deepEqual(result.examples, []);
+  assert.match(result.limitations, /no citable example links/i);
+});
+
 test('Guests, invalid keys, unrelated websites and exhausted quotas stop before paid search', async () => {
   let calls = 0;
   const handler = createSupabaseRweHandler(config, { fetch: async url => {
