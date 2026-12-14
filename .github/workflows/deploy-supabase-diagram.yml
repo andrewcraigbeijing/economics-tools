@@ -11,6 +11,10 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: latest
+      - name: Install diagram review quota
+        run: node scripts/apply-supabase-diagram-migration.mjs
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       - name: Deploy diagram feedback function
         run: supabase functions deploy diagram-check --remote=fvylqvrcgtqoqdyenjce --no-verify-jwt --yes
         env:
