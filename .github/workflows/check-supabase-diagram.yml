@@ -1,0 +1,13 @@
+name: Check Supabase diagram AI
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check public diagram readiness
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 20 https://fvylqvrcgtqoqdyenjce.supabase.co/functions/v1/diagram-check/health |
+            python3 -c 'import json,sys; ready=json.load(sys.stdin).get("ready") is True; print("Diagram AI ready:", ready); sys.exit(0 if ready else 1)'
