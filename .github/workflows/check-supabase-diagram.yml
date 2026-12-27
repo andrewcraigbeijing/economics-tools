@@ -7,6 +7,35 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
+      - name: Check diagram configuration without showing secrets
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import urllib.error
+          import urllib.request
+
+          token = os.environ.get('SUPABASE_ACCESS_TOKEN', '')
+          if not token:
+              print('Supabase management token: missing')
+              raise SystemExit(0)
+          request = urllib.request.Request(
+              'https://api.supabase.com/v1/projects/fvylqvrcgtqoqdyenjce/secrets',
+              headers={'Authorization': 'Bearer ' + token},
+          )
+          try:
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  payload = json.load(response)
+              names = {item.get('name') for item in payload if isinstance(item, dict)}
+              print('Diagram vision key present:', 'DIAGRAM_VISION_API_KEY' in names)
+              print('Student class code present:', 'STUDENT_CLASS_CODE' in names)
+          except urllib.error.HTTPError as error:
+              print('Supabase configuration check HTTP status:', error.code)
+          except Exception as error:
+              print('Supabase configuration check failed:', type(error).__name__)
+          PY
       - name: Check public diagram readiness
         run: |
           curl --fail-with-body --silent --show-error --max-time 20 https://fvylqvrcgtqoqdyenjce.supabase.co/functions/v1/diagram-check/health |
