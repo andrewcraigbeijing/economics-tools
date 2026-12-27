@@ -37,6 +37,23 @@ export function validateDiagramFeedback(payload){
  if(data.readability==='unreadable')return {readability:'unreadable',summary:'This photo is not readable enough for reliable diagram feedback.',observed:{axes:[],curves:[],shifts:[]},strengths:[],issues:[],nextSteps:['Retake the photo in good light, including the entire diagram and all labels.'],limitations:'No economic errors can be reliably checked from this image.',checkedAt:new Date().toISOString()};
  return {readability:data.readability,summary:data.summary,observed:Object.fromEntries(['axes','curves','shifts'].map(k=>[k,data.observed[k]])),strengths:data.strengths,issues:data.issues.map(i=>Object.fromEntries(['severity','location','observation','why','fix'].map(k=>[k,i[k]]))),nextSteps:data.nextSteps,limitations:data.limitations,checkedAt:new Date().toISOString()};
 }
+async function visionProviderError(response){
+ let code='';
+ try{
+  const payload=await response.json();
+  const value=payload?.error?.code||payload?.code;
+  if(typeof value==='string'&&/^[A-Za-z][A-Za-z0-9_.-]{0,63}$/.test(value))code=value;
+ }catch{
+  // Provider bodies may contain request details. Never return them to the browser.
+ }
+ const detail=`HTTP ${response.status}${code?` · ${code}`:''}`;
+ const advice=response.status===401||response.status===403?'Check the Alibaba API key and workspace.':
+  response.status===402?'Check Alibaba billing.':
+  response.status===400||response.status===404?'Check that the selected vision model is available in this workspace.':
+  response.status===429?'The Alibaba usage limit was reached.':
+  'Try again later.';
+ return new PublicError(response.status===429?429:502,'provider',`The vision service rejected this review (${detail}). ${advice}`);
+}
 async function readPhotoBody(request){
  if(!request.headers.get('Content-Type')?.toLowerCase().startsWith('application/json'))throw new PublicError(415,'type','Use the website image picker.');
  const reader=request.body?.getReader();if(!reader)throw new PublicError(400,'body','Choose a photo first.');let size=0;const chunks=[];
@@ -63,7 +80,7 @@ export async function handleDiagramRequest(request,env,dependencies={}){
   if(!permit.ok)throw new PublicError(503,'quota','The image checker is temporarily unavailable.');
   const fetcher=dependencies.fetch||fetch;
   const result=await fetcher(endpoint,{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${env.DIAGRAM_VISION_API_KEY}`},body:JSON.stringify({...visionRequest(input),model}),signal:AbortSignal.timeout(90000)});
-  if(!result.ok)throw new PublicError(result.status===429?429:502,'provider','The vision service is unavailable. Try later or use the model checklist.');
+  if(!result.ok)throw await visionProviderError(result);
   return reply(validateDiagramFeedback(await result.json()));
  }catch(e){if(e instanceof PublicError)return reply({error:e.message,code:e.code},e.status);return reply({error:e?.name==='TimeoutError'?'The photo review timed out. Try a smaller or clearer image.':'The photo review failed. Use the model checklist or try later.'},502)}
 }
