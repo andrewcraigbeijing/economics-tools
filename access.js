@@ -222,7 +222,10 @@ route = function () {
     flashSketch = null;
   }
   stopDiagramReview();
-  teacherKey = '';
+  if (page === 'home' || page === 'student') {
+    teacherKey = '';
+    teacherAuthenticated = false;
+  }
   inboxAbort?.abort();
   for (const link of nav.querySelectorAll('a')) {
     link.classList.toggle('active', link.hash === '#' + page);
