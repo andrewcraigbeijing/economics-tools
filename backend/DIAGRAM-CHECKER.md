@@ -12,9 +12,9 @@ The backend and server were tested locally with synthetic provider responses. A 
 
 Use [Alibaba Cloud Model Studio / 百炼](https://bailian.console.aliyun.com/) and follow its API-key setup for the mainland-China endpoint/Beijing region. Match the key's region and available models to that endpoint; international-region keys are not automatically interchangeable. Enable billing/model access as required by the account.
 
-Set the resulting DashScope key as the backend secret **`DIAGRAM_VISION_API_KEY`**. Never put it in frontend JavaScript, browser storage, GitHub or chat. No Gemini key is needed.
+Set the resulting Qwen key as the backend secret **`DIAGRAM_VISION_API_KEY`**. Never put it in frontend JavaScript, browser storage, GitHub or chat. No Gemini key is needed.
 
-The fixed provider endpoint is:
+For a workspace key (`sk-ws-…`), copy the **pay-as-you-go Base URL** shown above the key list in Model Studio into the backend secret **`DIAGRAM_VISION_BASE_URL`**. Copy the OpenAI-compatible URL, not the Anthropic URL. It should end in `/compatible-mode/v1`. The backend permits only the Beijing workspace domain or the legacy DashScope domain. If no Base URL is configured, the legacy endpoint is used:
 
 ```text
 https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions
@@ -25,10 +25,10 @@ The default model is `qwen3-vl-235b-a22b-instruct`, as demonstrated in the offic
 ## Run a pilot on Econ Studio’s Supabase project
 
 1. Sign in to mainland Alibaba Cloud Model Studio, activate the service if prompted, and confirm the selected model’s availability and pricing before using it. In the Beijing region, create a Model Studio API key from **API Keys**. Use a DashScope model key for the mainland endpoint.
-2. Save the key in **Supabase → Edge Functions → Secrets** as `DIAGRAM_VISION_API_KEY`. Optionally set `DIAGRAM_VISION_MODEL` to another supported Qwen vision model. The function uses the existing `STUDENT_CLASS_CODE` and `SUBMISSION_ALLOWED_ORIGINS` secrets.
+2. Save the key in **Supabase → Edge Functions → Secrets** as `DIAGRAM_VISION_API_KEY`. For a workspace key, also save its OpenAI-compatible Base URL as `DIAGRAM_VISION_BASE_URL`. Optionally set `DIAGRAM_VISION_MODEL` to another supported Qwen vision model. The function uses the existing `STUDENT_CLASS_CODE` and `SUBMISSION_ALLOWED_ORIGINS` secrets.
 3. In **Supabase → SQL Editor → New query**, run [the diagram usage migration](../supabase/migrations/202612100001_diagram_usage.sql). It creates a private table and function to reserve reviews and stores only a daily count. The existing deployment token can deploy the function but received HTTP 403 when used to run this database query, so this step must be done in the SQL Editor.
 4. In **GitHub → Actions → Deploy Supabase diagram checker**, start a new run on `main`. The workflow uses `SUPABASE_ACCESS_TOKEN` in GitHub Actions secrets to deploy the function, then checks the public health endpoint. The function has already been deployed once; repeat this workflow after the key and migration are ready to confirm the whole connection. Deploying the function does not call Qwen.
-5. Open the [diagram health endpoint](https://fvylqvrcgtqoqdyenjce.supabase.co/functions/v1/diagram-check/health). `ready: true` confirms configuration and access to the quota table. The website checks this endpoint before enabling Send. Review one anonymised diagram using the existing class code. Check the result and the Alibaba usage console before inviting students. Test on the school network as part of the trial.
+5. Open the [diagram health endpoint](https://fvylqvrcgtqoqdyenjce.supabase.co/functions/v1/diagram-check/health). `ready: true` confirms configuration and access to the quota table. The website checks this endpoint before enabling Send. Review one anonymised diagram after teacher sign-in or with the existing class code. Check the result and the Alibaba usage console before inviting students. Test on the school network as part of the trial.
 
 The pilot allows 10 review attempts across the site per calendar day in China. Each valid request reserves a slot before calling Qwen. Provider failures still count, since the provider may have processed a request. This caps the number of attempts. Check Alibaba’s usage separately to track cost. The class code stays between the browser and Supabase. Qwen receives the diagram, its intended task, course level and reference checklist.
 

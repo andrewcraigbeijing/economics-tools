@@ -1,4 +1,4 @@
-import { handleDiagramRequest } from './diagram-check.mjs';
+import { handleDiagramRequest, visionEndpoint } from './diagram-check.mjs';
 
 const defaultOrigin = 'https://andrewcraigbeijing.github.io';
 const allowedRoutes = new Set(['/diagram-check', '/functions/v1/diagram-check']);
@@ -16,13 +16,20 @@ async function matchesClassCode(provided, expected) {
   return difference === 0;
 }
 
+async function teacherKeyHash(key) {
+  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)));
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
 export function createSupabaseDiagramHandler(config, { fetch: fetcher = fetch } = {}) {
   const allowedOrigins = (config.SUBMISSION_ALLOWED_ORIGINS || defaultOrigin)
     .split(',').map(origin => origin.trim()).filter(Boolean);
   const databaseUrl = config.SUPABASE_URL?.replace(/\/$/, '');
   const serviceKey = config.SUPABASE_SERVICE_ROLE_KEY;
   const classCode = config.STUDENT_CLASS_CODE;
-  const configured = Boolean(config.DIAGRAM_VISION_API_KEY && databaseUrl?.startsWith('https://') &&
+  let visionAddressValid = false;
+  try { visionEndpoint(config.DIAGRAM_VISION_BASE_URL); visionAddressValid = true; } catch {}
+  const configured = Boolean(config.DIAGRAM_VISION_API_KEY && visionAddressValid && databaseUrl?.startsWith('https://') &&
     serviceKey && classCode?.length >= 8 && classCode.length <= 256 &&
     /^[A-Za-z0-9._-]+$/.test(config.DIAGRAM_VISION_MODEL || 'qwen3-vl-235b-a22b-instruct'));
 
@@ -33,6 +40,19 @@ export function createSupabaseDiagramHandler(config, { fetch: fetcher = fetch } 
       ...(method === 'POST' ? { body: '{}' } : {}),
       signal: AbortSignal.timeout(10000)
     });
+  }
+
+  async function matchesTeacherKey(authorization) {
+    if (!authorization?.startsWith('Bearer ')) return false;
+    const key = authorization.slice(7);
+    if (!key || key.length > 256) return false;
+    try {
+      const hash = await teacherKeyHash(key);
+      const response = await databaseRequest('econ_teachers?select=id&active=eq.true&key_hash=eq.' + hash + '&limit=1');
+      return response.ok && (await response.json()).length === 1;
+    } catch {
+      return false;
+    }
   }
 
   async function reserveQuota() {
@@ -76,20 +96,22 @@ export function createSupabaseDiagramHandler(config, { fetch: fetcher = fetch } 
       return new Response(null, { status: 204, headers: {
         ...headers,
         'Access-Control-Allow-Methods': 'POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type, X-Class-Code, apikey',
+        'Access-Control-Allow-Headers': 'Content-Type, X-Class-Code, Authorization, apikey',
         'Access-Control-Max-Age': '600'
       }});
     }
     if (request.method !== 'POST') return reply({ error: 'Use POST.' }, 405);
     if (!configured) return reply({ error: 'AI diagram feedback is not connected yet.' }, 503);
-    if (!await matchesClassCode(request.headers.get('X-Class-Code'), classCode)) {
-      return reply({ error: 'Enter the same class code you use to submit work.' }, 403);
+    if (!await matchesClassCode(request.headers.get('X-Class-Code'), classCode) &&
+        !await matchesTeacherKey(request.headers.get('Authorization'))) {
+      return reply({ error: 'Sign in as a teacher or enter your class submission code.' }, 403);
     }
     return handleDiagramRequest(request, {
       ALLOWED_ORIGINS: allowedOrigins.join(','),
       DIAGRAM_VISION_PROVIDER: 'qwen',
       DIAGRAM_VISION_API_KEY: config.DIAGRAM_VISION_API_KEY,
-      DIAGRAM_VISION_MODEL: config.DIAGRAM_VISION_MODEL
+      DIAGRAM_VISION_MODEL: config.DIAGRAM_VISION_MODEL,
+      DIAGRAM_VISION_BASE_URL: config.DIAGRAM_VISION_BASE_URL
     }, { fetch: fetcher, reserveQuota });
   };
 }

@@ -1,5 +1,12 @@
 import {PublicError} from './core.mjs';
 import {diagramRubrics} from './diagram-rubrics.mjs';
+export function visionEndpoint(baseUrl){
+ let url;
+ try{url=new URL(baseUrl||'https://dashscope.aliyuncs.com/compatible-mode/v1')}catch{throw new PublicError(503,'config','The vision service address needs attention.')}
+ const host=url.hostname==='dashscope.aliyuncs.com'||/^ws-[a-z0-9]+\.cn-beijing\.maas\.aliyuncs\.com$/.test(url.hostname);
+ if(url.protocol!=='https:'||!host||url.username||url.password||url.search||url.hash||url.pathname.replace(/\/$/,'')!=='/compatible-mode/v1')throw new PublicError(503,'config','The vision service address needs attention.');
+ return url.origin+'/compatible-mode/v1/chat/completions';
+}
 export function validateDiagramInput(body){
  if(!['SL','HL'].includes(body?.level))throw new PublicError(400,'level','Choose SL or HL.');
  const context=typeof body.context==='string'?body.context.trim():'';
@@ -50,11 +57,12 @@ export async function handleDiagramRequest(request,env,dependencies={}){
  try{
   const input=validateDiagramInput(await readPhotoBody(request));
   const model=env.DIAGRAM_VISION_MODEL||'qwen3-vl-235b-a22b-instruct';if(!/^[A-Za-z0-9._-]+$/.test(model))throw new PublicError(503,'config','The vision model configuration needs attention.');
+  const endpoint=visionEndpoint(env.DIAGRAM_VISION_BASE_URL);
   const permit=await (dependencies.reserveQuota?dependencies.reserveQuota():reserveDiagramQuota(request,env));
   if(permit.status===429)return reply({error:'The shared AI allowance has been reached. Use the model checklist or try later.'},429,{'Retry-After':permit.headers.get('Retry-After')||'3600'});
   if(!permit.ok)throw new PublicError(503,'quota','The image checker is temporarily unavailable.');
   const fetcher=dependencies.fetch||fetch;
-  const result=await fetcher('https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${env.DIAGRAM_VISION_API_KEY}`},body:JSON.stringify({...visionRequest(input),model}),signal:AbortSignal.timeout(90000)});
+  const result=await fetcher(endpoint,{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${env.DIAGRAM_VISION_API_KEY}`},body:JSON.stringify({...visionRequest(input),model}),signal:AbortSignal.timeout(90000)});
   if(!result.ok)throw new PublicError(result.status===429?429:502,'provider','The vision service is unavailable. Try later or use the model checklist.');
   return reply(validateDiagramFeedback(await result.json()));
  }catch(e){if(e instanceof PublicError)return reply({error:e.message,code:e.code},e.status);return reply({error:e?.name==='TimeoutError'?'The photo review timed out. Try a smaller or clearer image.':'The photo review failed. Use the model checklist or try later.'},502)}

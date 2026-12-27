@@ -11,14 +11,19 @@ const { chromium } = require('playwright');
     page.on('pageerror', error => errors.push(error.message));
     await page.route(/\/rwe-config\.js(?:\?|$)/, route => route.fulfill({
       contentType: 'application/javascript',
-      body: "window.RWE_CONFIG={supabase:{url:'https://test.supabase.co',publishableKey:'public-test-key',diagramEnabled:true}};"
+      body: "window.RWE_CONFIG={supabase:{url:'https://test.supabase.co',publishableKey:'public-test-key',diagramEnabled:true,submissionsEnabled:true}};"
     }));
     await page.route('https://test.supabase.co/functions/v1/diagram-check/health', route => route.fulfill({ json: { ready } }));
+    await page.route('https://test.supabase.co/functions/v1/submissions', route => {
+      if (route.request().headers().authorization !== 'Bearer synthetic-teacher-key') throw Error('Teacher sign-in key missing.');
+      return route.fulfill({ json: { submissions: [], teacher: { id: 'teacher', name: 'Teacher' }, teachers: [{ id: 'teacher', name: 'Teacher' }] } });
+    });
     await page.route('https://test.supabase.co/functions/v1/diagram-check', route => {
       posts++;
       const request = route.request();
-      if (request.headers()['x-class-code'] !== 'synthetic-class-code' || request.headers().apikey !== 'public-test-key') {
-        throw Error('The backend did not receive the expected class code and public key.');
+      const headers = request.headers();
+      if (!(headers['x-class-code'] === 'synthetic-class-code' || headers.authorization === 'Bearer synthetic-teacher-key') || headers.apikey !== 'public-test-key') {
+        throw Error('The backend did not receive valid class or teacher access and the public key.');
       }
       return route.fulfill({ json: {
         readability: 'unreadable', summary: 'Retake this photo.',
@@ -49,8 +54,18 @@ const { chromium } = require('playwright');
     await page.locator('#checker-class-code').fill('synthetic-class-code');
     await page.locator('#checker-submit').click();
     await page.getByRole('heading', { name: 'Diagram feedback' }).waitFor();
-    if (posts !== 1 || errors.length) throw Error(`Unexpected requests or page errors: ${posts}; ${errors.join('; ')}`);
-    console.log('PASS: unhealthy AI stays disabled; healthy AI sends only after consent with the class code.');
+    await page.goto(base + '/#teacher');
+    await page.locator('#teacher-key').fill('synthetic-teacher-key');
+    await page.locator('#teacher-load').click();
+    await page.getByText('Signed in as Teacher', { exact: false }).waitFor();
+    await page.goto(base + '/#diagram-checker');
+    if (await page.locator('#checker-class-code').count()) throw Error('Signed-in teacher was still asked for a class code.');
+    await photo();
+    await page.locator('#checker-task').fill('Show how a tax shifts the supply curve.');
+    await page.locator('#checker-submit').click();
+    await page.getByRole('heading', { name: 'Diagram feedback' }).waitFor();
+    if (posts !== 2 || errors.length) throw Error(`Unexpected requests or page errors: ${posts}; ${errors.join('; ')}`);
+    console.log('PASS: unhealthy AI stays disabled; class access and signed-in teacher access both work.');
   } finally {
     await browser.close();
   }
