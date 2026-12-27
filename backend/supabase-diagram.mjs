@@ -46,13 +46,13 @@ export function createSupabaseDiagramHandler(config, { fetch: fetcher = fetch } 
     if (!authorization?.startsWith('Bearer ')) return false;
     const key = authorization.slice(7);
     if (!key || key.length > 256) return false;
-    try {
-      const hash = await teacherKeyHash(key);
-      const response = await databaseRequest('econ_teachers?select=id&active=eq.true&key_hash=eq.' + hash + '&limit=1');
-      return response.ok && (await response.json()).length === 1;
-    } catch {
-      return false;
-    }
+    const hash = await teacherKeyHash(key);
+    // Use the same teacher roster lookup as the working submissions inbox.
+    const response = await databaseRequest('econ_teachers?select=id,name,key_hash&active=eq.true');
+    if (!response.ok) throw new Error('Teacher lookup unavailable');
+    const accounts = await response.json();
+    if (!Array.isArray(accounts)) throw new Error('Invalid teacher lookup');
+    return accounts.some(account => account.key_hash === hash);
   }
 
   async function reserveQuota() {
@@ -102,9 +102,16 @@ export function createSupabaseDiagramHandler(config, { fetch: fetcher = fetch } 
     }
     if (request.method !== 'POST') return reply({ error: 'Use POST.' }, 405);
     if (!configured) return reply({ error: 'AI diagram feedback is not connected yet.' }, 503);
-    if (!await matchesClassCode(request.headers.get('X-Class-Code'), classCode) &&
-        !await matchesTeacherKey(request.headers.get('Authorization'))) {
-      return reply({ error: 'Sign in as a teacher or enter your class submission code.' }, 403);
+    if (!await matchesClassCode(request.headers.get('X-Class-Code'), classCode)) {
+      let teacherAccess;
+      try {
+        teacherAccess = await matchesTeacherKey(request.headers.get('Authorization'));
+      } catch {
+        return reply({ error: 'Teacher access could not be checked. Try again shortly.' }, 503);
+      }
+      if (!teacherAccess) return reply({ error: request.headers.has('Authorization')
+        ? 'Teacher login was not accepted. Sign out, then sign in again.'
+        : 'Enter your class submission code.' }, 403);
     }
     return handleDiagramRequest(request, {
       ALLOWED_ORIGINS: allowedOrigins.join(','),

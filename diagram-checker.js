@@ -28,7 +28,7 @@ function diagramChecker(){
  const endpoint = diagramCheckEndpoint();
  const supabase = window.RWE_CONFIG?.supabase;
  const usesClassCode = Boolean(endpoint && supabase?.diagramEnabled);
- const teacherReview = usesClassCode && typeof teacherAuthenticated !== 'undefined' && teacherAuthenticated;
+ const teacherReview = usesClassCode && typeof teacherAuthenticated !== 'undefined' && teacherAuthenticated && Boolean(teacherKey);
  const studentReview = usesClassCode && !teacherReview && typeof studentSession !== 'undefined' && Boolean(studentSession?.code);
  const showClassCode = usesClassCode && !teacherReview && !studentReview;
  let ready = Boolean(endpoint && !usesClassCode);

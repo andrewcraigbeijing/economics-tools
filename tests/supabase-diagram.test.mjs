@@ -54,7 +54,8 @@ test('A signed-in teacher can review without a class code; unknown keys cannot s
   let providerCalls = 0;
   const handle = createSupabaseDiagramHandler({ ...config, DIAGRAM_VISION_BASE_URL: workspaceBase }, { fetch: async (url, options) => {
     if (url.includes('/rest/v1/econ_teachers?')) {
-      return Response.json(url.includes('key_hash=eq.' + teacherHash) ? [{ id: 'teacher-id' }] : []);
+      assert.ok(url.endsWith('/econ_teachers?select=id,name,key_hash&active=eq.true'));
+      return Response.json([{ id: 'teacher-id', name: 'Teacher', key_hash: teacherHash }]);
     }
     if (url.endsWith('/rpc/econ_reserve_diagram_review')) {
       reservations++;
@@ -77,6 +78,20 @@ test('A signed-in teacher can review without a class code; unknown keys cannot s
   assert.equal((await handle(teacherRequest(teacherKey))).status, 200);
   assert.equal(reservations, 1);
   assert.equal(providerCalls, 1);
+});
+
+test('A teacher lookup failure is reported separately from an invalid login key', async () => {
+  const handle = createSupabaseDiagramHandler(config, { fetch: async url => {
+    assert.ok(url.includes('/rest/v1/econ_teachers?'));
+    return Response.json({ error: 'Database unavailable' }, { status: 503 });
+  }});
+  const response = await handle(new Request(endpoint, {
+    method: 'POST',
+    headers: { Origin: origin, 'Content-Type': 'application/json', Authorization: 'Bearer synthetic-teacher-login-key' },
+    body: JSON.stringify(photo)
+  }));
+  assert.equal(response.status, 503);
+  assert.match((await response.json()).error, /could not be checked/i);
 });
 
 test('An invalid provider address keeps the live checker unavailable', async () => {
