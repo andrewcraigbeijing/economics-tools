@@ -7,6 +7,7 @@ const { chromium } = require('playwright');
     const base = process.env.ECON_TEST_URL || 'http://127.0.0.1:3000';
     let ready = false;
     let posts = 0;
+    let teacherPosts = 0;
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.route(/\/rwe-config\.js(?:\?|$)/, route => route.fulfill({
@@ -22,8 +23,16 @@ const { chromium } = require('playwright');
       posts++;
       const request = route.request();
       const headers = request.headers();
+      if (headers.authorization === 'Bearer invalid-teacher-key') {
+        if (headers['x-class-code']) throw Error('Teacher requests must not send a class code.');
+        return route.fulfill({ status: 403, json: { error: 'Teacher login was not accepted.' } });
+      }
       if (!(headers['x-class-code'] === 'synthetic-class-code' || headers.authorization === 'Bearer synthetic-teacher-key') || headers.apikey !== 'public-test-key') {
         throw Error('The backend did not receive valid class or teacher access and the public key.');
+      }
+      if (headers.authorization) {
+        teacherPosts++;
+        if (headers['x-class-code']) throw Error('Teacher requests must not send a class code.');
       }
       return route.fulfill({ json: {
         readability: 'unreadable', summary: 'Retake this photo.',
@@ -54,9 +63,20 @@ const { chromium } = require('playwright');
     await page.locator('#checker-class-code').fill('synthetic-class-code');
     await page.locator('#checker-submit').click();
     await page.getByRole('heading', { name: 'Diagram feedback' }).waitFor();
+    await page.locator('#checker-task').fill('Show a subsidy that shifts supply outward.');
+    await page.locator('#checker-submit-teacher').click();
+    await page.locator('#checker-teacher-key').fill('invalid-teacher-key');
+    await page.locator('#checker-teacher-form button[type="submit"]').click();
+    await page.getByText('Teacher key was not accepted.', { exact: false }).waitFor();
+    await page.locator('#checker-submit-teacher').click();
+    await page.locator('#checker-teacher-key').fill('synthetic-teacher-key');
+    await page.locator('#checker-teacher-form button[type="submit"]').click();
+    await page.getByRole('heading', { name: 'Diagram feedback' }).waitFor();
+    await page.locator('#checker-task').fill('Show a price ceiling below equilibrium.');
+    await page.locator('#checker-submit-teacher').click();
+    await page.getByRole('heading', { name: 'Diagram feedback' }).waitFor();
+    if (await page.locator('#checker-teacher-key').count()) throw Error('Teacher key was requested again in the same tab.');
     await page.goto(base + '/#teacher');
-    await page.locator('#teacher-key').fill('synthetic-teacher-key');
-    await page.locator('#teacher-load').click();
     await page.getByText('Signed in as Teacher', { exact: false }).waitFor();
     await page.getByRole('link', { name: 'Explore Econ Studio' }).click();
     await page.locator('.study-areas a[href="#practice"]').click();
@@ -70,8 +90,8 @@ const { chromium } = require('playwright');
     await page.locator('#teacher-logout').click();
     await page.goto(base + '/#diagram-checker');
     if (!await page.locator('#checker-class-code').count()) throw Error('Signed-out teacher was not asked for a class code.');
-    if (posts !== 2 || errors.length) throw Error(`Unexpected requests or page errors: ${posts}; ${errors.join('; ')}`);
-    console.log('PASS: unhealthy AI stays disabled; class access and signed-in teacher access both work.');
+    if (posts !== 5 || teacherPosts !== 3 || errors.length) throw Error(`Unexpected requests or page errors: ${posts}/${teacherPosts}; ${errors.join('; ')}`);
+    console.log('PASS: class access, direct teacher access, key reuse, rejection, and signed-in teacher access work.');
   } finally {
     await browser.close();
   }
