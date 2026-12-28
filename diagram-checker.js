@@ -122,8 +122,21 @@ function diagramChecker(){
 }
 function renderDiagramFeedback(target,data){
  if(!data||!['clear','partly_readable','unreadable'].includes(data.readability)||!Array.isArray(data.issues)||!Array.isArray(data.strengths)||!Array.isArray(data.nextSteps)||!data.observed)throw new Error('The checker returned incomplete feedback.');
- const items=x=>(Array.isArray(x)?x:[]).map(s=>`<li>${esc(s)}</li>`).join('');
- target.innerHTML=`<section class="panel"><span class="tag">Photo readability: ${data.readability.replaceAll('_',' ')}</span><h3>Diagram feedback</h3><p>${esc(data.summary)}</p>${data.readability==='unreadable'?'<p>Retake the photo before relying on economic feedback.</p>':`<details><summary>What the AI could read</summary><p><strong>Axes:</strong></p><ul>${items(data.observed.axes)}</ul><p><strong>Curves:</strong></p><ul>${items(data.observed.curves)}</ul><p><strong>Changes:</strong></p><ul>${items(data.observed.shifts)}</ul></details>${data.strengths.length?`<h4>What looks sound</h4><ul class="steps">${items(data.strengths)}</ul>`:''}${data.issues.length?data.issues.map(i=>`<article class="checker-issue ${['clear_error','possible_error','cannot_verify'].includes(i.severity)?i.severity:'cannot_verify'}"><span class="tag">${i.severity==='clear_error'?'Obvious error flagged':i.severity==='possible_error'?'Possible issue — check carefully':'Could not verify'}</span><h4>${esc(i.location)}</h4><p>${esc(i.observation)}</p><p><strong>Why:</strong> ${esc(i.why)}</p><p><strong>Try:</strong> ${esc(i.fix)}</p></article>`).join(''):'<p>No obvious errors were flagged. This does not establish that the diagram is fully correct.</p>'}`}<h4>Next steps</h4><ul class="steps">${items(data.nextSteps)}</ul><p class="saved">${esc(data.limitations)} This is AI study feedback, not an official mark or a replacement for a teacher’s judgement.</p></section>`;
+ const items=values=>values.map(value=>`<li>${esc(value)}</li>`).join('');
+ const strengths=data.strengths.slice(0,2);
+ const issues=data.readability==='unreadable'?[]:data.issues.slice(0,3);
+ const suggestions=[...issues.map(issue=>issue.fix),...data.nextSteps]
+  .filter((value,index,all)=>all.findIndex(other=>other.trim().toLowerCase()===value.trim().toLowerCase())===index)
+  .slice(0,3);
+ const issueLabels={clear_error:'Clear error',possible_error:'Possible issue',cannot_verify:'Cannot verify'};
+ target.innerHTML=`<section class="panel checker-feedback">
+  <h3>Diagram feedback</h3>
+  <span class="tag">Photo readability: ${data.readability.replaceAll('_',' ')}</span>
+  <h4>Attempted diagram</h4><p>${esc(data.summary)}</p>
+  <h4>What works</h4>${strengths.length?`<ul class="steps">${items(strengths)}</ul>`:'<p>Nothing clear enough to confirm yet.</p>'}
+  <h4>Errors to check</h4>${issues.length?issues.map(issue=>`<article class="checker-issue ${['clear_error','possible_error','cannot_verify'].includes(issue.severity)?issue.severity:'cannot_verify'}"><span class="tag">${issueLabels[issue.severity]||'Cannot verify'}</span><p><strong>${esc(issue.location)}:</strong> ${esc(issue.observation)} ${esc(issue.why)}</p></article>`).join(''):`<p>${data.readability==='unreadable'?'The photo is too unclear to check.':'No clear errors spotted. Check against the question.'}</p>`}
+  <h4>Suggested improvements</h4>${suggestions.length?`<ul class="steps">${items(suggestions)}</ul>`:'<p>Compare each label with the task and model checklist.</p>'}
+ </section>`;
 }
 nav.querySelector('a[href="#diagrams"]').insertAdjacentHTML('afterend','<a href="#diagram-checker">✓ <span>Diagram checker</span></a>');
 const beforeDiagramCheckerRoute=route;route=function(){stopDiagramReview();if(location.hash==='#diagram-checker'){if(flashSketch){flashSketch.destroy();flashSketch=null}document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#diagram-checker'));diagramChecker();window.scrollTo(0,0);const active=nav.querySelector('.active');if(active&&matchMedia('(max-width:700px)').matches)nav.scrollLeft=Math.max(0,active.offsetLeft-nav.offsetLeft-12)}else beforeDiagramCheckerRoute()};route();
