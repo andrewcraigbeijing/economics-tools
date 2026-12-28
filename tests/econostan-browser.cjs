@@ -13,9 +13,11 @@ const { chromium } = require('playwright');
     if (!await page.locator('#econ-start').isDisabled()) throw Error('Manual target mode must require four SDGs.');
     if (await page.locator('[name="econ-objective"]').count() !== 17) throw Error('Target selector must include 17 SDGs.');
     for (const id of ['sdg1','sdg2','sdg3','sdg4']) await page.locator('[name="econ-objective"][value="' + id + '"]').check();
+    await page.evaluate(() => { econostanUi.scenario.profile.seed = 2; });
     await page.locator('#econ-start').click();
     await page.getByRole('heading', { name: 'Year 1 of 10' }).waitFor();
-    if (await page.locator('.econ-adviser').count() !== 4) throw Error('There must be four advisers.');
+    if (await page.locator('.econ-adviser').count() !== 3) throw Error('There must be three advisers.');
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw Error('The three-adviser layout overflows horizontally.');
     if (await page.locator('.econ-tab').count() !== 4) throw Error('There must be four dashboard tabs.');
     if (!await page.getByText('Public debt / GDP').count()) throw Error('Debt-to-GDP is missing.');
     if (!await page.getByText('HDI proxy').count()) throw Error('HDI context is missing.');
@@ -23,24 +25,34 @@ const { chromium } = require('playwright');
     if (await page.locator('.econ-sdg-card').count() !== 17) throw Error('Dashboard must include all 17 SDGs.');
     if (!await page.locator('.econ-sdg-card').first().getByText('Game index:', { exact: false }).count()) throw Error('SDG index is unlabeled.');
     if (await page.locator('.econ-advisers').getByText('good', { exact: true }).count()) throw Error('Advice quality is shown to the player.');
-    const weakest = await page.evaluate(() => EconostanEngine.advice(econostanUi.game).find(a => a.weakest).policyId);
-    await page.locator('[name="econ-advice"][value="' + weakest + '"]').check();
-    await page.locator('#econ-check-advice').click();
-    await page.getByText('Correct. You earned $2bn', { exact: false }).waitFor();
-    if (!await page.locator('#econ-check-advice').isDisabled()) throw Error('Adviser challenge allowed another attempt.');
+    const good = await page.evaluate(() => EconostanEngine.advice(econostanUi.game)[0].policyId);
+    await page.locator('[name="econ-advice"][value="' + good + '"]').check();
+    await page.locator('#econ-dismiss-adviser').click();
+    await page.getByText('You dismissed useful advice.', { exact: false }).waitFor();
+    if (!await page.locator('#econ-dismiss-adviser').isDisabled()) throw Error('Adviser decision allowed another dismissal.');
+    await page.goto(base + '/#play');
+    await page.locator('.study-tool-grid a[href="#econostan"]').click();
+    await page.getByRole('heading', { name: 'Year 1 of 10' }).waitFor();
+    await page.getByText('You dismissed useful advice.', { exact: false }).waitFor();
+    if (!await page.locator('#econ-dismiss-adviser').isDisabled()) throw Error('Adviser decision was lost after navigation.');
     if (await page.locator('[name="econ-policy"]').count() !== 16) throw Error('Bonus should add money, not policies.');
     for (let year = 1; year <= 10; year++) {
       await page.getByRole('heading', { name: 'Year ' + year + ' of 10' }).waitFor();
       await page.locator('[name="econ-policy"][value="transfers"]').check();
       await page.locator('#econ-implement').click();
       await page.getByRole('heading', { name: 'Year ' + year + ' results' }).waitFor();
-      if (year === 1) await page.getByText('adviser bonus', { exact: false }).waitFor();
+      if (year === 1) await page.getByText('Good advice dismissed', { exact: false }).waitFor();
+      if (year === 2) await page.getByText('adviser bonus', { exact: false }).waitFor();
       await page.locator('#econ-continue').click();
       if (year === 1) {
-        const wrong = await page.evaluate(() => EconostanEngine.advice(econostanUi.game).find(a => !a.weakest).policyId);
-        await page.locator('[name="econ-advice"][value="' + wrong + '"]').check();
-        await page.locator('#econ-check-advice').click();
-        await page.getByText('No bonus this year.', { exact: false }).waitFor();
+        const bad = await page.evaluate(() => EconostanEngine.advice(econostanUi.game).find(a => a.quality === 'bad').policyId);
+        await page.locator('[name="econ-advice"][value="' + bad + '"]').check();
+        await page.locator('#econ-dismiss-adviser').click();
+        await page.getByText('You dismissed bad advice.', { exact: false }).waitFor();
+      }
+      if (year === 2) {
+        await page.locator('#econ-keep-advisers').click();
+        await page.getByText('You kept all three advisers.', { exact: false }).waitFor();
       }
     }
     await page.getByRole('heading', { name: 'Econostan: your results' }).waitFor();
@@ -57,6 +69,6 @@ const { chromium } = require('playwright');
       await page.getByRole('heading', { name: 'Econostan', exact: true }).waitFor();
     }
     if (errors.length) throw Error(errors.join('; '));
-    console.log('PASS: target modes, 17 SDG indices, development measures, adviser bonus, 10 years and mobile layout.');
+    console.log('PASS: three advisers, good and bad dismissals, keep all, indices, measures, 10 years and mobile layout.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });

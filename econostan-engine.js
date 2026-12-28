@@ -4,6 +4,7 @@
   const ROUNDS = 10;
   const BORROW_LIMIT = 2;
   const ADVICE_BONUS = 2;
+  const CORRUPTION_SHIFT = 3;
   const METRICS = [
     ['poverty', 'Poverty rate', '%', true], ['food', 'Food security', '/100'],
     ['health', 'Health access', '/100'], ['education', 'Education access', '/100'],
@@ -95,7 +96,7 @@
     ['treatment', 'Water-treatment breakthrough', 'favorable', 'Clean water improves; infrastructure needs upkeep.', { water: 4, health: 2, debt: 1 }],
     ['contamination', 'Drinking-water contamination', 'adverse', 'Illness rises, but cleanup improves downstream habitats.', { water: -4, health: -2, ocean: 1 }, 'health']
   ].map(([id, title, kind, detail, effects, tag = '']) => ({ id, title, kind, detail, effects, tag }));
-  const ADVISOR_NAMES = ['Amara · Development adviser', 'Biko · Budget adviser', 'Cleo · Trade adviser', 'Dara · Community adviser'];
+  const ADVISOR_NAMES = ['Amara · Development adviser', 'Biko · Budget adviser', 'Cleo · Trade adviser'];
   const LOWER = new Set(METRICS.filter(metric => metric.lowerIsBetter).map(metric => metric.id));
   const round = value => Math.round(value);
   const pick = (items, rng) => items[Math.min(items.length - 1, Math.floor(rng() * items.length))];
@@ -252,13 +253,14 @@
     }
     return { effects, buffer };
   }
-  function advance(game, ids, adviceGuess = null) {
+  function advance(game, ids, dismissedPolicyId = null) {
     if (!game || game.year < 1 || game.year > ROUNDS) throw new Error('Start a new game first.');
     if (!Array.isArray(ids) || ids.length < 1 || ids.length > 2 || new Set(ids).size !== ids.length) throw new Error('Choose one or two different policies.');
     const policies = ids.map(id => POLICIES.find(policy => policy.id === id));
     if (policies.some(policy => !policy)) throw new Error('Choose a listed policy.');
     const spending = policies.reduce((total, policy) => total + policy.cost, 0);
-    const bonus = adviceBonus(game, adviceGuess);
+    const dismissal = dismissalOutcome(game, dismissedPolicyId);
+    const bonus = dismissal.bonus;
     const available = budget(game) + bonus;
     if (spending > available + BORROW_LIMIT) throw new Error('These policies exceed the budget and borrowing limit.');
     const next = {
@@ -267,8 +269,12 @@
       pending: [...game.pending], history: [...game.history]
     };
     const before = snapshot(next);
-    const factor = implementation(before.metrics);
     const contributions = [];
+    if (dismissal.corruptionDelta) contributions.push({
+      title: dismissal.kind === 'bad' ? 'Dismissed adviser with bad advice' : 'Dismissed adviser with good advice',
+      source: 'Adviser decision', effects: apply(next, { corruption: dismissal.corruptionDelta })
+    });
+    const factor = implementation(next.metrics);
     const borrowed = Math.max(0, spending - available);
     if (borrowed) contributions.push({ title: 'New borrowing', source: 'Budget', effects: apply(next, { debt: borrowed }) });
     for (const policy of policies) {
@@ -288,7 +294,7 @@
       contributions.push({ title: event.title, source: 'Random event', effects: apply(next, outcome.effects) });
     }
     const changes = Object.fromEntries(METRICS.map(metric => [metric.id, stat(next, metric.id) - (metric.id === 'debt' ? before.debt : before.metrics[metric.id])]));
-    next.history.push({ year: game.year, policies: [...ids], spending, available, bonus, adviceGuess, weakestSuggestion: advice(game).find(item => item.weakest).suggestion, borrowed, factor: round(factor * 100), event: event?.title || '', buffer, changes, contributions, before });
+    next.history.push({ year: game.year, policies: [...ids], spending, available, bonus, dismissedPolicyId, dismissalKind: dismissal.kind, badSuggestion: advice(game).find(item => item.quality === 'bad')?.suggestion || null, borrowed, factor: round(factor * 100), event: event?.title || '', buffer, changes, contributions, before });
     next.year = game.year + 1;
     return next;
   }
@@ -311,16 +317,14 @@
   }
   function advice(game) {
     const ranked = POLICIES.map(policy => ({ policy, score: policyScore(game, policy) })).sort((a, b) => b.score - a.score);
-    const fourthKind = (game.profile.seed + game.year) % 3;
-    const fourthIndex = [2, Math.floor(ranked.length / 2), ranked.length - 2][fourthKind];
+    const allGood = (game.profile.seed + game.year) % 3 === 0;
     const recommendations = [
       { ...ranked[0], quality: 'good' }, { ...ranked[1], quality: 'good' },
-      { ...ranked.at(-1), quality: 'bad' },
-      { ...ranked[fourthIndex], quality: ['good', 'neutral', 'bad'][fourthKind] }
+      { ...(allGood ? ranked[2] : ranked.at(-1)), quality: allGood ? 'good' : 'bad' }
     ];
-    const offset = (game.profile.seed + game.year) % 4;
+    const offset = (game.profile.seed + game.year) % 3;
     return ADVISOR_NAMES.map((name, index) => {
-      const recommendation = recommendations[(index + offset) % 4];
+      const recommendation = recommendations[(index + offset) % 3];
       const highlights = recommendation.policy.focus.map(key => {
         const meta = METRICS.find(metric => metric.id === key);
         const previous = game.history.at(-1);
@@ -328,10 +332,17 @@
       });
       const focus = recommendation.policy.focus.map(key => METRICS.find(metric => metric.id === key).label.toLowerCase());
       const blurb = `I would focus on ${focus[0]} and ${focus[1]}. ${recommendation.policy.benefit} Why this might not make sense: ${recommendation.policy.tradeoff}`;
-      return { name, policyId: recommendation.policy.id, suggestion: recommendation.policy.title, quality: recommendation.quality, weakest: recommendation === recommendations[2], blurb, highlights };
+      return { name, policyId: recommendation.policy.id, suggestion: recommendation.policy.title, quality: recommendation.quality, blurb, highlights };
     });
   }
-  const adviceBonus = (game, policyId) => policyId && advice(game).some(item => item.weakest && item.policyId === policyId) ? ADVICE_BONUS : 0;
+  function dismissalOutcome(game, policyId = null) {
+    if (policyId === null) return { kind: 'none', bonus: 0, corruptionDelta: 0 };
+    const adviser = advice(game).find(item => item.policyId === policyId);
+    if (!adviser) throw new Error('Choose a listed adviser to dismiss.');
+    return adviser.quality === 'bad'
+      ? { kind: 'bad', bonus: ADVICE_BONUS, corruptionDelta: -CORRUPTION_SHIFT }
+      : { kind: 'good', bonus: 0, corruptionDelta: CORRUPTION_SHIFT };
+  }
   function tradeStats(game) {
     const exports = Math.round((1.1 + game.metrics.trade / 32 + (game.profile.abundance === 'resource rich' ? .5 : 0)) * 10) / 10;
     const imports = Math.round((1.2 + game.metrics.gdp / 1900 + game.profile.foodImportDependence / 180) * 10) / 10;
@@ -339,6 +350,6 @@
       partnerShare: clamp(round(game.profile.dependence - (game.metrics.trade - game.initial.trade) * .7), 12, 85),
       resourceShare: clamp(round((game.profile.abundance === 'resource rich' ? 65 : 39) - (game.metrics.trade - game.initial.trade) * .7), 10, 85) };
   }
-  root.EconostanEngine = { ROUNDS, BORROW_LIMIT, ADVICE_BONUS, METRICS, SDGS, MACRO_GOALS, POLICIES, EVENTS, newScenario, create, advance, budget, implementation, institutions, stat, goalMet, definition, eventForYear, eventEffects, advice, adviceBonus, tradeStats, developmentStats, sdgScore, hdi, unemployment };
+  root.EconostanEngine = { ROUNDS, BORROW_LIMIT, ADVICE_BONUS, CORRUPTION_SHIFT, METRICS, SDGS, MACRO_GOALS, POLICIES, EVENTS, newScenario, create, advance, budget, implementation, institutions, stat, goalMet, definition, eventForYear, eventEffects, advice, dismissalOutcome, tradeStats, developmentStats, sdgScore, hdi, unemployment };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.EconostanEngine;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
