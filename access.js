@@ -130,6 +130,7 @@ const studyAreas = new Map([
     title: 'Play',
     description: 'Try an economics game.',
     tools: [
+      ['#econostan', 'Econostan', 'Choose development goals and guide a fictional country through five policy rounds.'],
       ['https://be-the-banker-test.racingrobin20.chatgpt.site/', 'Be the Banker', 'Open the banking simulation.']
     ]
   }]
@@ -197,7 +198,7 @@ route = function () {
   const screen = location.hash.slice(1);
   const knownTool = [...nav.querySelectorAll('a')].some(link => link.hash === location.hash);
   const area = studyAreas.get(screen);
-  const page = knownTool || area || ['study', 'student'].includes(screen) ? screen : 'home';
+  const page = knownTool || area || ['study', 'student', 'econostan'].includes(screen) ? screen : 'home';
   const currentArea = [...studyAreas].find(([, group]) => group.tools.some(([url]) => url === '#' + page));
   for (const link of studyNav.querySelectorAll('a')) {
     if (link.hash === '#' + (currentArea?.[0] || page)) {
@@ -212,7 +213,7 @@ route = function () {
   if (['home', 'teacher', 'student'].includes(page)) endStudentSession();
   document.body.dataset.screen = 'study';
 
-  if (!area && !['home', 'student', 'study', 'ia-buddy'].includes(page)) {
+  if (!area && !['home', 'student', 'study', 'ia-buddy', 'econostan'].includes(page)) {
     routeStudyTool();
     return;
   }
@@ -239,6 +240,8 @@ route = function () {
     studentLogin();
   } else if (page === 'ia-buddy') {
     iaBuddyPage();
+  } else if (page === 'econostan') {
+    econostanPage();
   } else {
     document.body.dataset.screen = area ? 'study-hub' : 'study-menu';
     if (area) studyAreaPage(area);

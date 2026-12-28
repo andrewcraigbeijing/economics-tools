@@ -156,3 +156,17 @@ The feature is prepared for the China-hostable Node server, with persistent priv
 Teachers can have individual private login keys. Students load the teacher roster using the class submission code and select a recipient. Each teacher’s inbox defaults to **Sent to me**, with **All submissions** and per-teacher filters; every active teacher can still access all submitted work. Recipient selection is filing, not a privacy boundary. Older unassigned work remains accessible.
 
 Use `scripts/manage-teachers.mjs` to issue private handouts, add accounts, rotate keys or disable accounts; set the backend’s `TEACHER_REGISTRY_FILE` and restart. The script refuses to write keys inside this repository. See [account setup and sharing instructions](backend/SUBMISSIONS.md). The frontend push does not create or activate a real staff roster: real display names, private account provisioning and backend deployment are still required.
+
+## Econostan development game
+
+Open **Play → Econostan** or `#econostan`. Students choose two SDG development objectives and guide a fictional country through five rounds. Each round allows one or two policies within an annual budget plus limited borrowing. Procurement and administrative capacity affect how much of a helpful policy effect is delivered; trade choices affect jobs and export links, and some investments mature in later rounds. The round report separates new choices, earlier investments and external conditions. The final report compares the chosen goals with illustrative targets and prompts evaluation of trade-offs.
+
+`econostan-engine.js` contains deterministic teaching rules; `econostan.js` renders the game locally. No AI, account, API key or backend is required. The figures are invented indices, not empirical forecasts or official SDG measures. Progress stays in the current tab and resets on reload. The first version is individual play; there is no class leaderboard or teacher control panel yet.
+
+Validation:
+
+```sh
+node tests/econostan-engine.test.mjs
+# With the local site running and Playwright/Chromium installed:
+node tests/econostan-browser.cjs
+```
