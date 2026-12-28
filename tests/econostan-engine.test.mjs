@@ -31,8 +31,16 @@ assert.deepEqual(E.dismissalOutcome(firedGood, yearTwoBad.policyId), {kind:'bad'
 const firedBad = E.advance(firedGood, [], yearTwoBad.policyId);
 assert.equal(firedBad.metrics.corruption, firedGood.metrics.corruption - 3);
 assert.equal(firedBad.history[1].bonus, 2);
-assert.throws(() => E.advance(start, ['schools','schools']), /at most two/);
+assert.throws(() => E.advance(start, ['schools','schools']), /at most once/);
 assert.throws(() => E.advance(start, ['not-a-project']), /listed/);
+const allProjects = E.POLICIES.map(policy => policy.id);
+const allAtOnce = E.advance(start, allProjects);
+assert.equal(allAtOnce.history[0].policies.length, allProjects.length);
+assert.equal(allAtOnce.history[0].newSpending, E.POLICIES.reduce((sum, policy) => sum + policy.cost, 0));
+assert.ok(allAtOnce.history[0].borrowed > 0);
+assert.ok(allAtOnce.debt > start.debt);
+assert.equal(E.advice(allAtOnce).length, 3, 'Advisers must still work after selecting every project.');
+assert.equal(new Set(E.advice(allAtOnce).map(adviser => adviser.policyId)).size, 3);
 
 const school = E.POLICIES.find(p => p.id === 'schools');
 const first = E.advance(start, ['schools']);

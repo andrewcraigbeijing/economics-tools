@@ -340,7 +340,7 @@
   }
   function advance(game, ids, dismissedPolicyId = null, options = {}) {
     if (!game || game.year < 1 || game.year > ROUNDS) throw new Error('Start a new game first.');
-    if (!Array.isArray(ids) || ids.length > 2 || new Set(ids).size !== ids.length) throw new Error('Choose at most two new projects.');
+    if (!Array.isArray(ids) || new Set(ids).size !== ids.length) throw new Error('Choose each new project at most once.');
     const policies = ids.map(id => POLICIES.find(policy => policy.id === id));
     if (policies.some(policy => !policy)) throw new Error('Choose a listed project.');
     const existing = activeProjects(game);
@@ -440,8 +440,9 @@
   }
   function advice(game) {
     const active = new Set(activeProjects(game).map(item => item.id));
-    const ranked = POLICIES.filter(policy => !active.has(policy.id))
-      .map(policy => ({ policy, score: policyScore(game, policy) })).sort((a, b) => b.score - a.score);
+    const scored = POLICIES.map(policy => ({ policy, score: policyScore(game, policy) })).sort((a, b) => b.score - a.score);
+    const available = scored.filter(item => !active.has(item.policy.id));
+    const ranked = available.length >= 3 ? available : [...available, ...scored.filter(item => active.has(item.policy.id))];
     const allGood = (game.profile.seed + game.year) % 3 === 0;
     const recommendations = [
       { ...ranked[0], quality: 'good' }, { ...ranked[1], quality: 'good' },
@@ -456,7 +457,8 @@
         return { label: meta.label, value: stat(game, key), unit: meta.unit, change: previous?.changes[key] || 0 };
       });
       const focus = recommendation.policy.focus.map(key => METRICS.find(metric => metric.id === key).label.toLowerCase());
-      const blurb = `I would focus on ${focus[0]} and ${focus[1]}. ${recommendation.policy.benefit} Why this might not make sense: ${recommendation.policy.tradeoff}`;
+      const continuing = active.has(recommendation.policy.id) ? ' This project is already underway; its annual cost is committed.' : '';
+      const blurb = `I would focus on ${focus[0]} and ${focus[1]}. ${recommendation.policy.benefit}${continuing} Why this might not make sense: ${recommendation.policy.tradeoff}`;
       return { name, policyId: recommendation.policy.id, suggestion: recommendation.policy.title, quality: recommendation.quality, blurb, highlights };
     });
   }

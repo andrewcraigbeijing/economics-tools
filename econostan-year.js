@@ -73,7 +73,7 @@ function econostanYearPage(g, ctx) {
     '<section class="econ-advisers"><h2>Three policy advisers</h2><p class="saved">Some years all three give good advice. You may fire one adviser or keep them all. The result is shown immediately.</p><div class="econ-adviser-grid">' + adviserCards + '</div>' +
     '<div class="panel econ-advice-challenge"><button type="button" class="secondary" id="econ-keep-advisers"' + (ui.adviceChecked ? ' disabled' : '') + '>Keep all advisers</button>' +
     '<p id="econ-advice-result" role="status" class="saved">' + (ui.adviceChecked ? decisionMessage(dismissal()) : '') + '</p></div></section>' +
-    '<section class="econ-choices"><h2>Choose new projects and policies</h2><p class="saved">New projects cost the amount shown each year until completed. Existing projects are prechecked and cannot be selected again. You may start up to two new projects this year.</p>' + projectTabs + '</section>' +
+    '<section class="econ-choices"><h2>Choose new projects and policies</h2><p class="saved">Choose as many new projects as you wish. Each one costs the amount shown every year until completion. Existing projects are prechecked and cannot be selected again. Spending above your resources adds to public debt.</p>' + projectTabs + '</section>' +
     '<section class="panel econ-action"><strong id="econ-choice-summary"></strong><p id="econ-choice-status" class="saved" role="status"></p><button id="econ-implement">Finish year ' + g.year + '</button><p class="saved">Spending above resources adds to debt. Any surplus repays debt. Next year’s interest rate and debt service respond to the debt level.</p></section>' +
     dashboards(g));
   const status = app.querySelector('#econ-choice-status');
@@ -88,7 +88,7 @@ function econostanYearPage(g, ctx) {
     app.querySelector('#econ-fiscal-result').textContent = gap < 0
       ? 'Projected deficit ' + money(-gap) + ' → debt rises to ' + money(projectedDebt) + '.'
       : 'Projected surplus ' + money(gap) + ' → ' + money(repay) + ' repays debt. Projected debt ' + money(projectedDebt) + '.';
-    app.querySelector('#econ-choice-summary').textContent = ongoing.length + ' ongoing · ' + ui.selected.size + ' of 2 new projects · ' + money(newCost) + '/year newly committed';
+    app.querySelector('#econ-choice-summary').textContent = ongoing.length + ' ongoing · ' + ui.selected.size + ' new projects · ' + money(newCost) + '/year newly committed';
     const tax = E.taxPlan(g, options().taxChange);
     const taxPreview = app.querySelector('#econ-tax-preview');
     if (taxPreview) taxPreview.textContent = 'Annual revenue change this year and later: ' + money(tax.delta) + '. ' + tax.description + '.';
@@ -115,9 +115,7 @@ function econostanYearPage(g, ctx) {
     app.querySelectorAll('[role="tabpanel"]').forEach(panel => { panel.hidden = panel.id !== 'econ-panel-' + ui.policyTab; });
   });
   app.querySelectorAll('[name="econ-policy"]:not(:disabled)').forEach(check => check.onchange = () => {
-    const selected = [...app.querySelectorAll('[name="econ-policy"]:checked:not(:disabled)')].map(item => item.value);
-    if (selected.length > 2) { check.checked = false; status.textContent = 'Choose at most two new projects.'; }
-    else status.textContent = '';
+    status.textContent = '';
     ui.selected = new Set([...app.querySelectorAll('[name="econ-policy"]:checked:not(:disabled)')].map(item => item.value));
     update();
   });
