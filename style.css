@@ -362,11 +362,13 @@ body[data-screen="study-menu"] footer {
 .econ-event h3 { margin-bottom: 4px; }
 .econ-event p { margin: 0; }
 .econ-policy-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.econ-policy { display: grid; gap: 9px; margin: 0; padding: 17px; border: 1px solid var(--line); border-radius: 9px; background: #fff; cursor: pointer; font-size: 13px; font-weight: 400; line-height: 1.5; }
-.econ-policy:has(input:checked) { border-color: var(--green); box-shadow: inset 0 0 0 1px var(--green); background: #f2f7ec; }
+.econ-policy { display: grid; gap: 9px; margin: 0; padding: 17px; border: 1px solid var(--line); border-radius: 9px; background: #fff; font-size: 13px; font-weight: 400; line-height: 1.5; }
+.econ-policy-funded, .econ-policy-ongoing { border-color: var(--green); box-shadow: inset 0 0 0 1px var(--green); background: #f2f7ec; }
 .econ-policy-title { display: flex; gap: 9px; align-items: center; }
-.econ-policy-title input { width: auto; flex: none; }
 .econ-policy-title strong { flex: 1; }
+.econ-funding-label { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; font-weight: 700; }
+.econ-funding-label output { color: var(--green); white-space: nowrap; }
+.econ-policy input[type="range"] { width: 100%; margin: 0; accent-color: var(--green); }
 .econ-cost { white-space: nowrap; padding: 4px 7px; border-radius: 5px; background: #eaf1df; font-size: 11px; font-weight: 700; }
 .econ-policy small { color: #6f6754; font-size: 11px; }
 .econ-action { margin: 20px 0 26px; }
@@ -456,6 +458,11 @@ body[data-screen="study-menu"] footer {
 .econ-policy-panel[hidden] { display: none; }
 .econ-policy-ongoing { cursor: default; }
 .econ-tax, .econ-trade { margin-bottom: 14px; }
+.econ-trade-countries, .econ-trade-analysis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+.econ-trade-country, .econ-trade-analysis > div { padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: #f7f9f5; }
+.econ-trade-country h5, .econ-trade-analysis h5 { margin: 0 0 8px; font-size: 14px; }
+.econ-trade-country p { margin: 7px 0; font-size: 12px; }
+.econ-trade-analysis ul { margin: 0; padding-left: 20px; font-size: 12px; line-height: 1.6; }
 .econ-tax label { display: inline-grid; gap: 5px; margin: 5px 12px 8px 0; }
 .econ-tax select { min-width: 180px; }
 .econ-trade-decisions { display: grid; gap: 7px; margin: 12px 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
@@ -470,7 +477,7 @@ body[data-screen="study-menu"] footer {
 .econ-progress th, .econ-progress td { padding: 9px 12px; border: 1px solid var(--line); text-align: left; white-space: nowrap; }
 .econ-progress td small { display: block; color: var(--muted); }
 @media (max-width: 800px) {
-  .econ-intro, .econ-recap-grid, .econ-finance, .econ-policy-grid { grid-template-columns: 1fr; }
+  .econ-intro, .econ-recap-grid, .econ-finance, .econ-policy-grid, .econ-trade-countries, .econ-trade-analysis { grid-template-columns: 1fr; }
   .econ-indicators { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .econ-profile, .econ-stat-grid, .econ-sdg-grid, .econ-objective-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .econ-year-brief, .econ-adviser-grid { grid-template-columns: 1fr; }

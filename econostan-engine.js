@@ -72,16 +72,22 @@
     Object.assign(project, { category, duration, ongoing });
   }
   const TRADE_TYPES = [
-    { id: 'fta', title: 'Free trade agreement', annualCost: 1, benefits: 'Lower tariffs and wider export markets.', drawback: 'Domestic firms face stronger import competition.', effects: { trade: 2, partnerships: 1, gdp: 25, inequality: 1 } },
-    { id: 'customs', title: 'Customs union', annualCost: 2, benefits: 'Common external tariffs and simpler border trade.', drawback: 'Econostan gives up independent external tariff choices.', effects: { trade: 3, partnerships: 2, gdp: 30, inflation: 1 } },
-    { id: 'common', title: 'Common market', annualCost: 3, benefits: 'Goods, services, capital and workers move more freely.', drawback: 'Adjustment may displace some domestic workers.', effects: { trade: 3, partnerships: 3, gdp: 45, jobs: -1 } },
-    { id: 'monetary', title: 'Monetary union', annualCost: 4, benefits: 'Lower exchange costs and more stable prices.', drawback: 'Econostan loses its own monetary policy and exchange rate.', effects: { trade: 3, partnerships: 4, inflation: -2, gdp: 35, capacity: -1 } }
+    { id: 'fta', title: 'Free trade agreement', benefits: 'Lower tariffs and wider export markets.', drawback: 'Domestic firms face stronger import competition.', detailBenefits: ['Lower bilateral tariffs may help exporters reach more customers.', 'Imported inputs may become easier for firms to obtain.'], detailCosts: ['Local producers may lose sales to cheaper imports.', 'Some gains may go mainly to better-connected exporters.'], effects: { trade: 2, partnerships: 1, gdp: 25, inequality: 1 } },
+    { id: 'customs', title: 'Customs union', benefits: 'Common external tariffs and simpler border trade.', drawback: 'Econostan gives up independent external tariff choices.', detailBenefits: ['Common border rules may reduce delays for regional supply chains.', 'Firms can plan around a shared external tariff.'], detailCosts: ['Econostan cannot set its own tariff against non-members.', 'Some imported goods may become more expensive under the shared tariff.'], effects: { trade: 3, partnerships: 2, gdp: 30, inflation: 1 } },
+    { id: 'common', title: 'Common market', benefits: 'Goods, services, capital and workers move more freely.', drawback: 'Adjustment may displace some domestic workers.', detailBenefits: ['Firms gain access to a wider pool of workers and investors.', 'Businesses can sell services as well as goods across the group.'], detailCosts: ['Some workers may be displaced as firms adjust to competition.', 'Econostan has less control over movement of labour and capital.'], effects: { trade: 3, partnerships: 3, gdp: 45, jobs: -1 } },
+    { id: 'monetary', title: 'Monetary union', benefits: 'Lower exchange costs and more stable prices.', drawback: 'Econostan loses its own monetary policy and exchange rate.', detailBenefits: ['Firms avoid exchange costs when trading with members.', 'A shared currency may reduce price uncertainty.'], detailCosts: ['Econostan cannot set its own interest rate or devalue its currency.', 'A shared policy may not suit Econostan during a local shock.'], effects: { trade: 3, partnerships: 4, inflation: -2, gdp: 35, capacity: -1 } }
   ];
+  const TRADE_COUNTRIES = {
+    Arland: { development: 'Higher human development', population: 29, gdpPerCapita: 11200, hdi: .78, strengths: 'Machinery and business services', opportunity: 'Demand for food and raw-material imports.', pressure: 'Efficient manufacturers could outcompete local factories.' },
+    Beloria: { development: 'Medium-high human development', population: 18, gdpPerCapita: 6100, hdi: .69, strengths: 'Processed food and light manufacturing', opportunity: 'Regional supply chains could buy Econostan inputs.', pressure: 'Its processed goods could challenge local producers.' },
+    Cordia: { development: 'Medium human development', population: 11, gdpPerCapita: 2700, hdi: .56, strengths: 'Textiles and minerals', opportunity: 'Nearby buyers could support small exporters.', pressure: 'Similar low-cost industries may compete directly.' },
+    Meridia: { development: 'Medium human development', population: 7, gdpPerCapita: 3600, hdi: .62, strengths: 'Agriculture and coastal transport', opportunity: 'Ports could connect Econostan to overseas markets.', pressure: 'Its smaller market may limit export gains.' }
+  };
   const TRADE_GROUPS = [
-    { id: 'coast', title: 'Coastal Partners', partners: ['Arland', 'Meridia'], effects: { trade: 1 } },
-    { id: 'highland', title: 'Highland Alliance', partners: ['Beloria', 'Cordia'], effects: { food: 1 } },
-    { id: 'southern', title: 'Southern Neighbours', partners: ['Meridia', 'Cordia'], effects: { jobs: 1 } },
-    { id: 'northern', title: 'Northern Economic Forum', partners: ['Arland', 'Beloria'], effects: { partnerships: 1 } }
+    { id: 'coast', title: 'Coastal Partners', partners: ['Arland', 'Meridia'], benefit: 'Access to Meridia’s ports could shorten routes to overseas buyers.', risk: 'Shipping dependence could expose exporters to port disruption.', effects: { trade: 1 } },
+    { id: 'highland', title: 'Highland Alliance', partners: ['Beloria', 'Cordia'], benefit: 'Overland supply chains could improve food availability.', risk: 'Local farms and factories may face stronger regional competition.', effects: { food: 1 } },
+    { id: 'southern', title: 'Southern Neighbours', partners: ['Meridia', 'Cordia'], benefit: 'Nearby markets could support smaller firms and jobs.', risk: 'These partners are relatively small, so export demand may be limited.', effects: { jobs: 1 } },
+    { id: 'northern', title: 'Northern Economic Forum', partners: ['Arland', 'Beloria'], benefit: 'Larger partners could bring customers and investment links.', risk: 'Unequal bargaining power may favour the larger economies.', effects: { partnerships: 1 } }
   ];
   // A favorable event can have a cost; an adverse one can create an opportunity.
   const EVENTS = [
@@ -188,8 +194,7 @@
   const interestCost = game => Math.round(game.debt * interestRate(game)) / 100;
   const budget = game => 10 + (game.taxLevel || 0) + game.revenueBonus + (game.metrics.capacity >= 65 ? 1 : 0);
   const activeProjects = game => (game.projects || []).filter(item => item.endYear >= game.year);
-  const commitments = game => activeProjects(game).reduce((sum, item) => sum + POLICIES.find(p => p.id === item.id).cost, 0) +
-    (game.agreements || []).reduce((sum, deal) => sum + deal.annualCost, 0);
+  const commitments = game => activeProjects(game).reduce((sum, item) => sum + (item.amount ?? POLICIES.find(p => p.id === item.id).cost), 0);
   function taxPlan(game, choice = null) {
     if (!choice || choice.direction === 'none') return { delta: 0, effects: {}, description: 'No tax change' };
     if (!['increase', 'decrease'].includes(choice.direction) || !['higher', 'lower', 'balanced'].includes(choice.focus)) throw new Error('Choose a valid tax change and income focus.');
@@ -215,17 +220,17 @@
     const type = TRADE_TYPES[Math.floor(hash(game.profile.seed, game.year, 211) * TRADE_TYPES.length)];
     const group = TRADE_GROUPS[Math.floor(hash(game.profile.seed, game.year, 307) * TRADE_GROUPS.length)];
     return { id: type.id + '-' + group.id, type: type.title, group: group.title, partners: [...group.partners],
-      annualCost: type.annualCost, benefits: type.benefits, drawback: type.drawback,
+      partnerProfiles: group.partners.map(name => ({ name, ...TRADE_COUNTRIES[name] })),
+      benefits: type.benefits, drawback: type.drawback, detailBenefits: [...type.detailBenefits, group.benefit], detailCosts: [...type.detailCosts, group.risk],
       effects: Object.fromEntries([...Object.entries(type.effects), ...Object.entries(group.effects)].reduce((map, [key, value]) => map.set(key, (map.get(key) || 0) + value), new Map())) };
   }
   function fiscalPlan(game, options = {}) {
     const tax = taxPlan(game, options.taxChange);
     const dismissal = dismissalOutcome(game, options.dismissedPolicyId || null);
-    const tradeCost = options.tradeDecision === 'accept' && game.tradeOffer ? game.tradeOffer.annualCost : 0;
     const resources = budget(game) + tax.delta + dismissal.bonus;
-    const committed = interestCost(game) + commitments(game) + tradeCost;
+    const committed = interestCost(game) + commitments(game);
     return { baseBudget: budget(game), taxChange: tax.delta, adviserBonus: dismissal.bonus,
-      resources, existingCommitments: commitments(game), newAgreementCost: tradeCost,
+      resources, existingCommitments: commitments(game),
       committed, leftForNew: resources - committed, interestRate: interestRate(game),
       interestCost: interestCost(game), creditRating: creditRating(game),
       debtToGdp: developmentStats(game).debtToGdp, debt: game.debt };
@@ -316,10 +321,11 @@
     }
     return actual;
   }
-  function scaled(effects, factor) {
+  function scaled(effects, factor, funding = 1) {
     return Object.fromEntries(Object.entries(effects).map(([key, delta]) => {
       const helpful = LOWER.has(key) ? delta < 0 : delta > 0;
-      return [key, helpful ? round(delta * factor) : delta];
+      const weighted = delta * funding * (helpful ? factor : 1);
+      return [key, Math.sign(weighted) * round(Math.abs(weighted))];
     }));
   }
   const eventForYear = game => { const entry = game.events.find(event => event.year === game.year); return entry ? EVENTS.find(event => event.id === entry.id) : null; };
@@ -343,6 +349,11 @@
     if (!Array.isArray(ids) || new Set(ids).size !== ids.length) throw new Error('Choose each new project at most once.');
     const policies = ids.map(id => POLICIES.find(policy => policy.id === id));
     if (policies.some(policy => !policy)) throw new Error('Choose a listed project.');
+    const allocations = Object.fromEntries(policies.map(policy => {
+      const amount = options.funding?.[policy.id] ?? policy.cost;
+      if (!Number.isInteger(amount) || amount < 1 || amount > policy.cost * 2) throw new Error('Choose a funding amount within the project slider range.');
+      return [policy.id, amount];
+    }));
     const existing = activeProjects(game);
     if (ids.some(id => existing.some(item => item.id === id))) throw new Error('An ongoing project is already committed.');
     const decision = options.tradeDecision || null;
@@ -352,11 +363,11 @@
     const tax = taxPlan(game, options.taxChange);
     const dismissal = dismissalOutcome(game, dismissedPolicyId);
     const plan = fiscalPlan(game, { taxChange: options.taxChange, dismissedPolicyId, tradeDecision: decision });
-    const newSpending = policies.reduce((sum, policy) => sum + policy.cost, 0);
+    const newSpending = policies.reduce((sum, policy) => sum + allocations[policy.id], 0);
     const spending = plan.committed + newSpending;
     const next = {
       ...game, metrics: { ...game.metrics }, debt: game.debt, taxLevel: (game.taxLevel || 0) + tax.delta,
-      revenueBonus: policies.reduce((sum, policy) => sum + (policy.revenueNextRound || 0), 0), rateAdjustment: 0,
+      revenueBonus: Math.round(policies.reduce((sum, policy) => sum + (policy.revenueNextRound || 0) * allocations[policy.id] / policy.cost, 0) * 100) / 100, rateAdjustment: 0,
       projects: [...existing], agreements: [...game.agreements],
       tradeSearch: game.tradeSearch ? { ...game.tradeSearch } : null, tradeOffer: null,
       pending: [...game.pending], history: [...game.history]
@@ -381,12 +392,13 @@
     if (debtRepaid) contributions.push({ title: 'Debt repaid from surplus', source: 'Budget', effects: apply(next, { debt: -debtRepaid }) });
     for (const item of existing) {
       const project = POLICIES.find(p => p.id === item.id);
-      if (Object.keys(project.ongoing).length) contributions.push({ title: project.title, source: 'Ongoing project', effects: apply(next, scaled(project.ongoing, factor)) });
+      if (Object.keys(project.ongoing).length) contributions.push({ title: project.title, source: 'Ongoing project', effects: apply(next, scaled(project.ongoing, factor, (item.amount ?? project.cost) / project.cost)) });
     }
     for (const project of policies) {
-      next.projects.push({ id: project.id, startYear: game.year, endYear: game.year + project.duration - 1 });
-      contributions.push({ title: project.title, source: 'New project', effects: apply(next, scaled(project.now, project.reform ? 1 : factor)) });
-      for (const delayed of project.later) next.pending.push({ due: game.year + delayed.after, title: project.title, effects: scaled(delayed.effects, project.reform ? 1 : factor) });
+      const amount = allocations[project.id], funding = amount / project.cost;
+      next.projects.push({ id: project.id, amount, startYear: game.year, endYear: game.year + project.duration - 1 });
+      contributions.push({ title: project.title, source: 'New project', effects: apply(next, scaled(project.now, project.reform ? 1 : factor, funding)) });
+      for (const delayed of project.later) next.pending.push({ due: game.year + delayed.after, title: project.title, effects: scaled(delayed.effects, project.reform ? 1 : factor, funding) });
     }
     for (const deal of next.agreements) contributions.push({ title: deal.type + ' · ' + deal.group, source: 'Trade agreement', effects: apply(next, deal.effects) });
     next.pending = next.pending.filter(item => {
@@ -409,7 +421,7 @@
     next.rateAdjustment = Math.round((nextRate - baseRate) * 10) / 10;
     const changes = Object.fromEntries(METRICS.map(metric => [metric.id, stat(next, metric.id) - (metric.id === 'debt' ? before.debt : before.metrics[metric.id])]));
     const completed = next.projects.filter(item => item.endYear === game.year).map(item => POLICIES.find(p => p.id === item.id).title);
-    next.history.push({ year: game.year, policies: [...ids], ongoing: existing.map(item => item.id), completed,
+    next.history.push({ year: game.year, policies: [...ids], allocations, ongoing: existing.map(item => item.id), completed,
       spending, newSpending, committed: plan.committed, available: plan.resources, budget: plan,
       taxChange: tax.description, taxDelta: tax.delta, tradeDecision: decision, soughtTrade: !!options.seekTrade,
       acceptedDeal: decision === 'accept' ? game.tradeOffer : null,
@@ -458,8 +470,17 @@
       });
       const focus = recommendation.policy.focus.map(key => METRICS.find(metric => metric.id === key).label.toLowerCase());
       const continuing = active.has(recommendation.policy.id) ? ' This project is already underway; its annual cost is committed.' : '';
-      const blurb = `I would focus on ${focus[0]} and ${focus[1]}. ${recommendation.policy.benefit}${continuing} Why this might not make sense: ${recommendation.policy.tradeoff}`;
-      return { name, policyId: recommendation.policy.id, suggestion: recommendation.policy.title, quality: recommendation.quality, blurb, highlights };
+      const flawedArguments = [
+        { claim: `Its $${recommendation.policy.cost}bn annual cost proves it will pay down public debt. The more we spend, the smaller our deficit will be.`, correction: 'Project costs use budget resources. A deficit adds to debt.' },
+        { claim: `Improving ${focus[0]} will automatically fix every other development goal this year, even if this policy has no effect on those goals.`, correction: 'Policies change only their listed indicators, and some effects arrive in later years.' },
+        { claim: 'We should borrow whatever it costs. More debt automatically lowers next year’s interest rate and debt-service bill.', correction: 'More borrowing generally raises next year’s interest rate and debt-service cost.' }
+      ];
+      const flawed = flawedArguments[Math.floor(hash(game.profile.seed, game.year, 733) * flawedArguments.length)];
+      const blurb = recommendation.quality === 'bad'
+        ? `I recommend ${recommendation.policy.title}. ${flawed.claim}${continuing}`
+        : `I would focus on ${focus[0]} and ${focus[1]}. ${recommendation.policy.benefit}${continuing} Why this might not make sense: ${recommendation.policy.tradeoff}`;
+      return { name, policyId: recommendation.policy.id, suggestion: recommendation.policy.title, quality: recommendation.quality,
+        blurb, correction: recommendation.quality === 'bad' ? flawed.correction : '', highlights };
     });
   }
   function dismissalOutcome(game, policyId = null) {
