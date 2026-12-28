@@ -1,86 +1,234 @@
-/* A deliberately simplified, deterministic development simulation. */
+/* Fictional, reproducible teaching model. These numbers are not empirical forecasts. */
 (function (root) {
   'use strict';
-
-  const ROUNDS = 5;
+  const ROUNDS = 10;
   const BORROW_LIMIT = 2;
-  const START = Object.freeze({
-    poverty: 38, health: 52, education: 49, jobs: 43,
-    inequality: 58, climate: 42, capacity: 48, corruption: 35, trade: 35
-  });
-  const GOALS = Object.freeze([
-    { id: 'poverty', sdg: 1, title: 'Reduce poverty', metric: 'poverty', target: 30, direction: 'down', unit: '%' },
-    { id: 'health', sdg: 3, title: 'Improve health access', metric: 'health', target: 63, direction: 'up', unit: '/100' },
-    { id: 'education', sdg: 4, title: 'Improve education access', metric: 'education', target: 60, direction: 'up', unit: '/100' },
-    { id: 'jobs', sdg: 8, title: 'Create decent work', metric: 'jobs', target: 54, direction: 'up', unit: '/100' },
-    { id: 'inequality', sdg: 10, title: 'Narrow the income gap', metric: 'inequality', target: 51, direction: 'down', unit: '/100' },
-    { id: 'climate', sdg: 13, title: 'Build climate resilience', metric: 'climate', target: 53, direction: 'up', unit: '/100' },
-    { id: 'institutions', sdg: 16, title: 'Strengthen institutions', metric: 'institutions', target: 62, direction: 'up', unit: '/100' },
-    { id: 'trade', sdg: 17, title: 'Diversify trade links', metric: 'trade', target: 47, direction: 'up', unit: '/100' }
-  ]);
-  const POLICIES = Object.freeze([
-    { id: 'schools', title: 'Expand school access', cost: 4, benefit: 'More places now; skills and jobs later.', tradeoff: 'Takes time to translate into work.', now: { education: 3 }, later: [{ after: 1, effects: { education: 4 } }, { after: 2, effects: { jobs: 2 } }] },
-    { id: 'clinics', title: 'Strengthen primary healthcare', cost: 4, benefit: 'Better access to basic care.', tradeoff: 'Needs staff and continuing funding.', now: { health: 6 }, later: [{ after: 1, effects: { poverty: -2, jobs: 1 } }] },
-    { id: 'transfers', title: 'Targeted cash transfers', cost: 3, benefit: 'Lower poverty and the income gap quickly.', tradeoff: 'Does little for productive capacity on its own.', now: { poverty: -5, inequality: -3 }, later: [] },
-    { id: 'audit', title: 'Audit procurement and train officials', cost: 3, benefit: 'Stronger delivery and lower corruption risk.', tradeoff: 'Benefits other programmes gradually.', reform: true, now: { capacity: 3 }, later: [{ after: 1, effects: { capacity: 5, corruption: -8 } }] },
-    { id: 'roads', title: 'Build rural roads', cost: 5, benefit: 'Connect producers to markets; jobs follow.', tradeoff: 'Construction raises environmental pressure.', now: { trade: 3, climate: -2 }, later: [{ after: 1, effects: { jobs: 3, poverty: -1 } }] },
-    { id: 'renewables', title: 'Invest in clean power and water', cost: 5, benefit: 'Improve resilience and basic services.', tradeoff: 'Large up-front cost.', now: { climate: 4, health: 1 }, later: [{ after: 1, effects: { climate: 5, health: 1 } }] },
-    { id: 'microcredit', title: 'Expand access to small loans', cost: 3, benefit: 'Support small businesses and jobs.', tradeoff: 'Credit alone may not reach the poorest.', now: { jobs: 1 }, later: [{ after: 1, effects: { jobs: 2, poverty: -2 } }] },
-    { id: 'customs', title: 'Simplify customs and regional trade', cost: 3, benefit: 'Reduce export delays and broaden partners.', tradeoff: 'Exposes some local firms to competition.', now: { trade: 4, inequality: 1 }, later: [{ after: 1, effects: { trade: 2, jobs: 2 } }] },
-    { id: 'exports', title: 'Support new export industries', cost: 4, benefit: 'Diversify beyond one commodity.', tradeoff: 'Returns arrive slowly; can increase pollution.', now: { trade: 2, climate: -1 }, later: [{ after: 1, effects: { trade: 5, jobs: 2 } }] },
-    { id: 'tariff', title: 'Temporary import tariff', cost: 2, benefit: 'Protect some jobs and raise customs revenue next round.', tradeoff: 'Higher prices and weaker trade links.', now: { jobs: 3, trade: -3, inequality: 2 }, later: [], revenueNextRound: 1 }
-  ]);
-  const METRICS = Object.freeze([
-    { id: 'poverty', label: 'Poverty rate', unit: '%', lowerIsBetter: true, sdg: 1 },
-    { id: 'health', label: 'Health access', unit: '/100', sdg: 3 },
-    { id: 'education', label: 'Education access', unit: '/100', sdg: 4 },
-    { id: 'jobs', label: 'Decent work', unit: '/100', sdg: 8 },
-    { id: 'inequality', label: 'Income gap index', unit: '/100', lowerIsBetter: true, sdg: 10 },
-    { id: 'climate', label: 'Climate resilience', unit: '/100', sdg: 13 },
-    { id: 'capacity', label: 'Administrative capacity', unit: '/100', sdg: 16 },
-    { id: 'corruption', label: 'Corruption risk', unit: '/100', lowerIsBetter: true, sdg: 16 },
-    { id: 'trade', label: 'Trade diversification', unit: '/100', sdg: 17 }
-  ]);
-
-  const clamp = value => Math.max(0, Math.min(100, value));
-  const institutions = metrics => Math.round((metrics.capacity + 100 - metrics.corruption) / 2);
-  const goalValue = (metrics, goal) => goal.metric === 'institutions' ? institutions(metrics) : metrics[goal.metric];
-  const goalMet = (metrics, goal) => goal.direction === 'down' ? goalValue(metrics, goal) <= goal.target : goalValue(metrics, goal) >= goal.target;
-  const budget = game => Math.max(5, 9 + game.revenueBonus - Math.ceil(game.debt / 15));
+  const METRICS = [
+    ['poverty', 'Poverty rate', '%', true], ['food', 'Food security', '/100'],
+    ['health', 'Health access', '/100'], ['education', 'Education access', '/100'],
+    ['gender', 'Gender equality', '/100'], ['water', 'Clean water access', '/100'],
+    ['energy', 'Clean energy access', '/100'], ['jobs', 'Decent work', '/100'],
+    ['infrastructure', 'Infrastructure', '/100'], ['inequality', 'Income gap index', '/100', true],
+    ['urban', 'Sustainable settlements', '/100'], ['production', 'Responsible production', '/100'],
+    ['climate', 'Climate resilience', '/100'], ['ocean', 'Waterway and marine health', '/100'],
+    ['land', 'Land ecosystems', '/100'], ['capacity', 'Administrative capacity', '/100'],
+    ['corruption', 'Corruption risk', '/100', true], ['partnerships', 'Partnerships', '/100'],
+    ['trade', 'Export diversification', '/100'], ['gdp', 'GDP per capita', '$'],
+    ['inflation', 'Inflation', '%', true], ['debt', 'Public debt', '$bn', true]
+  ].map(([id, label, unit, lowerIsBetter = false]) => ({ id, label, unit, lowerIsBetter }));
+  const SDGS = [
+    ['No poverty', 'poverty', 'down', 8], ['Zero hunger', 'food', 'up', 8],
+    ['Good health and well-being', 'health', 'up', 8], ['Quality education', 'education', 'up', 8],
+    ['Gender equality', 'gender', 'up', 8], ['Clean water and sanitation', 'water', 'up', 8],
+    ['Affordable and clean energy', 'energy', 'up', 8], ['Decent work and economic growth', 'jobs', 'up', 8],
+    ['Industry, innovation and infrastructure', 'infrastructure', 'up', 8], ['Reduced inequalities', 'inequality', 'down', 7],
+    ['Sustainable cities and communities', 'urban', 'up', 8], ['Responsible consumption and production', 'production', 'up', 8],
+    ['Climate action', 'climate', 'up', 8], ['Life below water', 'ocean', 'up', 8],
+    ['Life on land', 'land', 'up', 8], ['Peace, justice and strong institutions', 'institutions', 'up', 8],
+    ['Partnerships for the goals', 'partnerships', 'up', 8]
+  ].map(([title, metric, direction, step], index) => ({ id: `sdg${index + 1}`, sdg: index + 1, title, metric, direction, step }));
+  const MACRO_GOALS = [
+    { id: 'hdi', title: 'Raise the HDI proxy', metric: 'hdi', direction: 'up', step: .05 },
+    { id: 'gdp', title: 'Raise GDP per capita', metric: 'gdp', direction: 'up', step: 350 },
+    { id: 'unemployment', title: 'Reduce unemployment', metric: 'unemployment', direction: 'down', step: 3 },
+    { id: 'inflation', title: 'Reduce inflation', metric: 'inflation', direction: 'down', step: 2 }
+  ];
+  const POLICIES = [
+    { id: 'schools', title: 'Expand schools', cost: 4, focus: ['education', 'gender'], benefit: 'More school places now; skills and jobs later.', tradeoff: 'Takes time to raise productivity.', now: { education: 3, gender: 1 }, later: [{ after: 1, effects: { education: 4 } }, { after: 2, effects: { jobs: 2, gdp: 45 } }] },
+    { id: 'clinics', title: 'Strengthen primary healthcare', cost: 4, focus: ['health', 'poverty'], benefit: 'Improve care and attendance.', tradeoff: 'Needs continuing staff and supplies.', now: { health: 5 }, later: [{ after: 1, effects: { poverty: -2, jobs: 1, gdp: 25 } }] },
+    { id: 'transfers', title: 'Targeted cash transfers', cost: 3, focus: ['poverty', 'inequality'], benefit: 'Reduce hardship and the income gap quickly.', tradeoff: 'Adds little productive capacity alone.', now: { poverty: -4, inequality: -3, food: 1 }, later: [] },
+    { id: 'audit', title: 'Audit procurement and train officials', cost: 3, focus: ['capacity', 'corruption'], benefit: 'Improve delivery and reduce leakage.', tradeoff: 'Reform takes time to mature.', reform: true, now: { capacity: 3 }, later: [{ after: 1, effects: { capacity: 5, corruption: -7 } }] },
+    { id: 'roads', title: 'Build rural roads', cost: 5, focus: ['infrastructure', 'trade'], benefit: 'Connect producers to markets.', tradeoff: 'Construction pressures land and emissions.', now: { infrastructure: 4, trade: 2, land: -1, climate: -1 }, later: [{ after: 1, effects: { jobs: 2, gdp: 60, poverty: -1 } }] },
+    { id: 'renewables', title: 'Invest in clean power', cost: 5, focus: ['energy', 'climate'], benefit: 'Expand electricity and resilience.', tradeoff: 'Large up-front cost.', now: { energy: 5, climate: 2 }, later: [{ after: 1, effects: { energy: 4, climate: 3, gdp: 35 } }] },
+    { id: 'microcredit', title: 'Expand small-business credit', cost: 3, focus: ['jobs', 'poverty'], benefit: 'Support firms and employment.', tradeoff: 'Credit may miss the poorest.', now: { jobs: 2 }, later: [{ after: 1, effects: { poverty: -2, gdp: 55 } }] },
+    { id: 'customs', title: 'Simplify customs and regional trade', cost: 3, focus: ['trade', 'jobs'], benefit: 'Cut export delays and widen markets.', tradeoff: 'Some local firms face competition.', now: { trade: 4, partnerships: 2, inequality: 1, inflation: -1 }, later: [{ after: 1, effects: { trade: 2, jobs: 2, gdp: 65 } }] },
+    { id: 'exports', title: 'Support new export industries', cost: 4, focus: ['trade', 'jobs'], benefit: 'Diversify away from one commodity.', tradeoff: 'Can increase industrial pollution.', now: { trade: 3, gdp: 45, production: -1 }, later: [{ after: 1, effects: { trade: 4, jobs: 2, gdp: 55 } }] },
+    { id: 'tariff', title: 'Temporary import tariff', cost: 2, focus: ['jobs', 'gdp'], benefit: 'Shelter some jobs and raise customs revenue next year.', tradeoff: 'Raises prices and weakens trade links.', now: { jobs: 2, gdp: 30, trade: -3, inequality: 1, inflation: 1 }, later: [], revenueNextRound: 1 },
+    { id: 'farming', title: 'Improve irrigation and farming', cost: 4, focus: ['food', 'poverty'], benefit: 'Raise food security and farm incomes.', tradeoff: 'Irrigation can strain land and water.', now: { food: 5, land: -1 }, later: [{ after: 1, effects: { poverty: -2, gdp: 40 } }] },
+    { id: 'water', title: 'Extend safe water and sanitation', cost: 4, focus: ['water', 'health'], benefit: 'Improve water access and reduce illness.', tradeoff: 'Pipes require maintenance.', now: { water: 5, health: 1 }, later: [{ after: 1, effects: { health: 2, urban: 2 } }] },
+    { id: 'gender', title: 'Remove barriers for women and girls', cost: 3, focus: ['gender', 'education'], benefit: 'Improve equal access to study and work.', tradeoff: 'Labour gains arrive gradually.', now: { gender: 5, education: 1 }, later: [{ after: 1, effects: { jobs: 2, gdp: 35 } }] },
+    { id: 'housing', title: 'Upgrade housing and public transport', cost: 4, focus: ['urban', 'infrastructure'], benefit: 'Improve settlements and mobility.', tradeoff: 'Building has an environmental footprint.', now: { urban: 5, infrastructure: 2, climate: -1 }, later: [{ after: 1, effects: { health: 1, jobs: 1 } }] },
+    { id: 'circular', title: 'Support cleaner production', cost: 3, focus: ['production', 'climate'], benefit: 'Use resources more efficiently.', tradeoff: 'Firms pay adjustment costs at first.', now: { production: 5, jobs: -1 }, later: [{ after: 1, effects: { climate: 2, ocean: 2, gdp: 25 } }] },
+    { id: 'conservation', title: 'Protect forests and waterways', cost: 3, focus: ['land', 'ocean'], benefit: 'Restore habitats and downstream water.', tradeoff: 'Some land uses face restrictions.', now: { land: 4, ocean: 4, jobs: -1 }, later: [{ after: 1, effects: { food: 1, climate: 2 } }] }
+  ];
+  // A favorable event can have a cost; an adverse one can create an opportunity.
+  const EVENTS = [
+    ['harvest', 'Bumper harvest', 'favorable', 'Food is cheaper, though intensive farming strains the land.', { food: 5, poverty: -1, inflation: -1, land: -1 }],
+    ['drought', 'Severe drought', 'adverse', 'Harvests fail, while relief partnerships strengthen.', { food: -5, poverty: 2, inflation: 2, climate: -3, partnerships: 1 }, 'climate'],
+    ['flood', 'Major flood', 'adverse', 'Damage raises costs, but rebuilding creates some work.', { infrastructure: -4, urban: -2, debt: 1, jobs: 1 }, 'climate'],
+    ['aquifer', 'Reliable water source found', 'favorable', 'Water access improves; pumping can strain ecosystems.', { water: 4, food: 2, land: -1 }],
+    ['commodity_boom', 'Commodity price boom', 'favorable', 'Export receipts rise; concentration and pollution may worsen.', { gdp: 110, trade: -1, inequality: 2, climate: -1 }, 'commodity'],
+    ['commodity_crash', 'Commodity price crash', 'adverse', 'Export income falls, but some imported fuel becomes cheaper.', { gdp: -105, jobs: -2, trade: -3, inflation: -1 }, 'commodity'],
+    ['mineral', 'New mineral deposit', 'mixed', 'Investment interest rises alongside pollution and governance risks.', { gdp: 80, jobs: 1, land: -2, corruption: 1 }, 'commodity'],
+    ['depletion', 'Key resource begins to run out', 'adverse', 'Exports shrink; the urgency of diversification increases.', { gdp: -85, trade: -2, production: 1 }, 'commodity'],
+    ['solar', 'Cheaper clean-energy technology', 'favorable', 'Electricity and production improve; some existing jobs are displaced.', { energy: 4, production: 2, climate: 2, jobs: -1 }],
+    ['pests', 'Agricultural pest outbreak', 'adverse', 'Food becomes scarcer; agricultural innovation gets a push.', { food: -4, poverty: 2, inflation: 1, production: 1 }, 'climate'],
+    ['fta', 'Regional trade agreement', 'favorable', 'Market access improves, while some firms face competition.', { trade: 4, partnerships: 3, gdp: 55, jobs: -1 }, 'trade'],
+    ['tariffs', 'Partner raises tariffs', 'adverse', 'Exports suffer; some firms sell more at home.', { trade: -4, gdp: -65, jobs: -2, food: 1 }, 'trade'],
+    ['crossing', 'New port or border crossing', 'favorable', 'Shipping improves, though construction affects habitats.', { trade: 4, infrastructure: 2, ocean: -1 }, 'trade'],
+    ['shipping', 'Shipping route disrupted', 'adverse', 'Imported inputs cost more; local suppliers gain some demand.', { inflation: 2, trade: -3, gdp: -35, jobs: 1 }, 'trade'],
+    ['demand', 'Global export demand rises', 'favorable', 'Orders and jobs grow, but pressure on resources rises.', { trade: 3, gdp: 80, jobs: 2, production: -1 }, 'trade'],
+    ['fuel', 'Imported fuel prices surge', 'adverse', 'Costs rise; clean energy becomes more attractive.', { inflation: 2, gdp: -45, energy: 1 }, 'trade'],
+    ['new_buyers', 'Contracts for new exports', 'favorable', 'New buyers support trade; firms must manage waste.', { trade: 4, partnerships: 2, jobs: 1, production: -1 }, 'trade'],
+    ['border', 'Border closes temporarily', 'adverse', 'Trade falls; domestic food suppliers gain demand.', { trade: -4, inflation: 1, gdp: -55, food: 1 }, 'trade'],
+    ['freight', 'Global freight costs fall', 'favorable', 'Trade becomes cheaper, but more transport strains the climate.', { trade: 3, inflation: -1, gdp: 45, climate: -1 }, 'trade'],
+    ['depreciation', 'Spondula depreciates', 'mixed', 'Exporters gain competitiveness; imports and prices rise.', { trade: 2, gdp: 45, inflation: 2, inequality: 1 }, 'trade'],
+    ['factory', 'Foreign firm opens a factory', 'favorable', 'Jobs and output rise; environmental oversight is needed.', { jobs: 3, gdp: 100, infrastructure: 1, climate: -2 }],
+    ['investor_exit', 'Major investor withdraws', 'adverse', 'Jobs and output fall; domestic startups gain some space.', { jobs: -3, gdp: -85, production: 1 }],
+    ['debt_relief', 'Debt relief agreement', 'favorable', 'Debt service eases; lenders may demand reform.', { debt: -3, capacity: 1, partnerships: 1 }],
+    ['rates', 'Global interest rates rise', 'adverse', 'Borrowing gets harder; saving becomes more attractive.', { debt: 2, gdp: -35, inflation: -1 }],
+    ['grant', 'Development grant arrives', 'favorable', 'Funding supports services; coordination still matters.', { partnerships: 3, health: 2, capacity: -1 }],
+    ['aid_pause', 'External aid is suspended', 'adverse', 'Services lose support; tax reform gains urgency.', { health: -2, education: -2, capacity: 1 }],
+    ['remit_rise', 'Remittances rise', 'favorable', 'Households gain income; local labour supply may tighten.', { poverty: -2, gdp: 45, jobs: -1 }],
+    ['remit_fall', 'Remittances fall', 'adverse', 'Household budgets tighten; more people seek local work.', { poverty: 2, gdp: -40, jobs: 1 }],
+    ['payments', 'Digital payments spread', 'favorable', 'Financial access grows; cyber risk rises.', { jobs: 2, capacity: 1, corruption: 1 }],
+    ['bank', 'Domestic bank fails', 'adverse', 'Credit contracts, though supervision is strengthened afterward.', { jobs: -3, gdp: -80, capacity: 1 }],
+    ['vaccination', 'Vaccination campaign succeeds', 'favorable', 'Health and attendance improve; budget pressure rises.', { health: 4, education: 1, debt: 1 }],
+    ['outbreak', 'Disease outbreak', 'adverse', 'Illness disrupts work; community health networks expand.', { health: -4, jobs: -2, gdp: -65, capacity: 1 }, 'health'],
+    ['scholarships', 'Scholarships gain outside funding', 'favorable', 'More students enrol; new places strain capacity.', { education: 4, gender: 2, capacity: -1 }],
+    ['teacher_shortage', 'Teacher shortage', 'adverse', 'Learning access weakens; training demand rises.', { education: -4, jobs: 1 }],
+    ['audit_success', 'Audit uncovers waste', 'favorable', 'Leakage falls; investigations briefly slow projects.', { corruption: -4, capacity: 1, infrastructure: -1 }],
+    ['scandal', 'Procurement scandal', 'adverse', 'Trust and delivery weaken; scrutiny prompts some reform.', { corruption: 4, capacity: -3, partnerships: -1, production: 1 }, 'governance'],
+    ['tax_reform', 'Tax administration improves', 'favorable', 'More revenue can be collected; compliance costs rise.', { capacity: 3, corruption: -1, jobs: -1 }],
+    ['unrest', 'Political unrest', 'adverse', 'Investment and services falter; civic participation increases.', { gdp: -70, jobs: -2, capacity: -2, gender: 1 }, 'governance'],
+    ['treatment', 'Water-treatment breakthrough', 'favorable', 'Clean water improves; infrastructure needs upkeep.', { water: 4, health: 2, debt: 1 }],
+    ['contamination', 'Drinking-water contamination', 'adverse', 'Illness rises, but cleanup improves downstream habitats.', { water: -4, health: -2, ocean: 1 }, 'health']
+  ].map(([id, title, kind, detail, effects, tag = '']) => ({ id, title, kind, detail, effects, tag }));
+  const ADVISOR_NAMES = ['Amara · Development adviser', 'Biko · Budget adviser', 'Cleo · Trade adviser', 'Dara · Community adviser'];
+  const LOWER = new Set(METRICS.filter(metric => metric.lowerIsBetter).map(metric => metric.id));
+  const round = value => Math.round(value);
+  const pick = (items, rng) => items[Math.min(items.length - 1, Math.floor(rng() * items.length))];
+  const between = (min, max, rng) => min + Math.floor(rng() * (max - min + 1));
+  const shuffled = (items, rng) => { const copy = [...items]; for (let i = copy.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [copy[i], copy[j]] = [copy[j], copy[i]]; } return copy; };
+  const clamp = (value, min = 0, max = 100) => Math.max(min, Math.min(max, value));
+  const snapshot = game => ({ metrics: { ...game.metrics }, debt: game.debt });
+  const institutions = metrics => round((metrics.capacity + 100 - metrics.corruption) / 2);
+  const hdi = game => Math.round(((game.metrics.health + game.metrics.education + clamp((game.metrics.gdp - 500) / 50)) / 300) * 1000) / 1000;
+  const unemployment = game => clamp(round(25 - game.metrics.jobs / 4), 2, 35);
+  function stat(game, key) {
+    if (key === 'institutions') return institutions(game.metrics);
+    if (key === 'hdi') return hdi(game);
+    if (key === 'unemployment') return unemployment(game);
+    if (key === 'debt') return game.debt;
+    return game.metrics[key];
+  }
+  const definition = id => [...SDGS, ...MACRO_GOALS].find(goal => goal.id === id);
+  const targetFor = (game, goal) => {
+    const baseline = stat(game, goal.metric);
+    const raw = baseline + (goal.direction === 'down' ? -goal.step : goal.step);
+    return goal.metric === 'gdp' ? round(raw / 10) * 10 : goal.metric === 'hdi' ? Math.round(raw * 1000) / 1000 : clamp(raw, goal.metric === 'inflation' ? 2 : 0);
+  };
+  const goalMet = (game, id) => { const goal = definition(id); return goal.direction === 'down' ? stat(game, goal.metric) <= game.targets[id] : stat(game, goal.metric) >= game.targets[id]; };
+  const budget = game => Math.max(5, 9 + game.revenueBonus + (game.metrics.capacity >= 65 ? 1 : 0) - Math.ceil(game.debt / 15));
   const implementation = metrics => Math.max(.55, Math.min(1.05, .7 + metrics.capacity / 250 - metrics.corruption / 350));
 
-  function create(objectives) {
-    if (!Array.isArray(objectives) || objectives.length !== 2 || new Set(objectives).size !== 2 || objectives.some(id => !GOALS.some(goal => goal.id === id))) {
-      throw new Error('Choose two different development objectives.');
-    }
-    return { round: 1, objectives: [...objectives], metrics: { ...START }, debt: 15, revenueBonus: 0, pending: [], history: [] };
+  function newScenario(rng = Math.random) {
+    const resource = pick(['copper', 'cocoa', 'lithium', 'timber', 'coffee', 'natural gas'], rng);
+    const resourceRich = rng() < .5;
+    const coast = rng() < .55;
+    const tradeBloc = pick(['None', 'Free trade area', 'Customs union'], rng);
+    const concern = pick(['Drought risk', 'Flooding', 'Deforestation', 'Air pollution', 'Coastal erosion'], rng);
+    const dependence = between(resourceRich ? 55 : 35, resourceRich ? 78 : 65, rng);
+    const debt = between(12, 29, rng);
+    const capacity = between(38, 63, rng);
+    const corruption = between(25, 53, rng);
+    const profile = {
+      resource, abundance: resourceRich ? 'resource rich' : 'limited deposits',
+      geography: coast ? 'coastal' : 'landlocked', tradeBloc,
+      partner: pick(['Arland', 'Beloria', 'Cordia', 'Meridia'], rng), dependence,
+      concern, informalEmployment: between(32, 62, rng),
+      foodImportDependence: between(18, 55, rng),
+      ruralShare: between(35, 68, rng), population: between(8, 22, rng),
+      seed: between(1, 1000000, rng)
+    };
+    const metrics = {
+      poverty: between(30, 46, rng), food: between(39, 62, rng),
+      health: between(44, 67, rng), education: between(43, 67, rng),
+      gender: between(40, 63, rng), water: between(42, 68, rng),
+      energy: between(38, 65, rng), jobs: between(38, 60, rng),
+      infrastructure: between(coast ? 43 : 34, coast ? 66 : 56, rng),
+      inequality: between(resourceRich ? 49 : 43, resourceRich ? 66 : 61, rng),
+      urban: between(42, 67, rng), production: between(36, 59, rng),
+      climate: between(40, 64, rng), ocean: between(39, 64, rng),
+      land: between(40, 66, rng), capacity, corruption,
+      partnerships: between(tradeBloc === 'None' ? 38 : 49, tradeBloc === 'None' ? 59 : 68, rng),
+      trade: between(resourceRich ? 27 : 35, resourceRich ? 47 : 58, rng) + (tradeBloc === 'None' ? 0 : 4),
+      gdp: between(resourceRich ? 2500 : 1700, resourceRich ? 3700 : 2900, rng),
+      inflation: between(5, 10, rng)
+    };
+    if (concern === 'Drought risk') metrics.climate -= 8;
+    if (concern === 'Flooding') metrics.urban -= 7;
+    if (concern === 'Deforestation') metrics.land -= 8;
+    if (concern === 'Air pollution') metrics.production -= 7;
+    if (concern === 'Coastal erosion') metrics.ocean -= 7;
+    if (resourceRich) metrics.production -= 3;
+    return { profile, metrics, debt };
   }
-
-  function apply(metrics, effects) {
+  function scheduleEvents(profile, rng) {
+    const count = between(2, 4, rng);
+    const eligible = EVENTS.filter(event => profile.geography === 'coastal' || !['crossing'].includes(event.id));
+    const good = pick(eligible.filter(event => event.kind === 'favorable'), rng);
+    const bad = pick(eligible.filter(event => event.kind === 'adverse'), rng);
+    const rest = shuffled(eligible.filter(event => ![good.id, bad.id].includes(event.id)), rng).slice(0, count - 2);
+    const events = shuffled([good, bad, ...rest], rng);
+    const years = shuffled([2, 3, 4, 5, 6, 7, 8, 9, 10], rng).slice(0, count).sort((a, b) => a - b);
+    return years.map((year, index) => ({ year, id: events[index].id }));
+  }
+  function create({ mode, chosen = [], scenario = newScenario() }, rng = Math.random) {
+    if (!['choose', 'random', 'all', 'macro'].includes(mode)) throw new Error('Choose a target mode.');
+    let objectives;
+    if (mode === 'choose') {
+      if (chosen.length !== 4 || new Set(chosen).size !== 4 || chosen.some(id => !SDGS.some(goal => goal.id === id))) throw new Error('Choose four different SDGs.');
+      objectives = [...chosen];
+    } else if (mode === 'random') objectives = shuffled(SDGS.map(goal => goal.id), rng).slice(0, 4);
+    else if (mode === 'all') objectives = SDGS.map(goal => goal.id);
+    else objectives = MACRO_GOALS.map(goal => goal.id);
+    const game = {
+      year: 1, mode, objectives, targets: {}, profile: { ...scenario.profile },
+      initial: { ...scenario.metrics, debt: scenario.debt }, metrics: { ...scenario.metrics }, debt: scenario.debt,
+      revenueBonus: 0, events: scheduleEvents(scenario.profile, rng), pending: [], history: []
+    };
+    for (const id of objectives) game.targets[id] = targetFor(game, definition(id));
+    return game;
+  }
+  function apply(game, effects) {
     const actual = {};
-    for (const [metric, change] of Object.entries(effects)) {
-      const before = metrics[metric];
-      metrics[metric] = clamp(before + change);
-      if (metrics[metric] !== before) actual[metric] = metrics[metric] - before;
+    for (const [key, delta] of Object.entries(effects)) {
+      if (!METRICS.some(metric => metric.id === key)) throw new Error(`Unknown indicator: ${key}`);
+      const before = stat(game, key);
+      if (key === 'debt') game.debt = Math.max(0, game.debt + delta);
+      else if (key === 'gdp') game.metrics.gdp = clamp(game.metrics.gdp + delta, 600, 9000);
+      else if (key === 'inflation') game.metrics.inflation = clamp(game.metrics.inflation + delta, 0, 25);
+      else game.metrics[key] = clamp(game.metrics[key] + delta);
+      const change = stat(game, key) - before;
+      if (change) actual[key] = change;
     }
     return actual;
   }
   function scaled(effects, factor) {
-    return Object.fromEntries(Object.entries(effects).map(([metric, change]) => {
-      const lowerIsBetter = metric === 'poverty' || metric === 'inequality' || metric === 'corruption';
-      const helpful = lowerIsBetter ? change < 0 : change > 0;
-      return [metric, helpful ? Math.round(change * factor) : change];
+    return Object.fromEntries(Object.entries(effects).map(([key, delta]) => {
+      const helpful = LOWER.has(key) ? delta < 0 : delta > 0;
+      return [key, helpful ? round(delta * factor) : delta];
     }));
   }
-  function shock(round, metrics) {
-    if (round === 2) return { title: 'Commodity prices fall', detail: 'Export earnings and employment weaken. Broader trade links soften the blow.', effects: { trade: metrics.trade >= 45 ? -2 : -4, jobs: -2 } };
-    if (round === 3) return { title: 'A dry season hits', detail: 'Households and clinics come under pressure. Greater resilience reduces the damage.', effects: { poverty: metrics.climate >= 50 ? 1 : 2, health: -1, climate: metrics.climate >= 50 ? -2 : -4 } };
-    if (round === 4) return { title: 'A regional market opens', detail: 'Econostan can reach new buyers. Countries with stronger trade links gain more.', effects: { trade: metrics.trade >= 45 ? 4 : 2, jobs: metrics.trade >= 45 ? 2 : 1 } };
-    return { title: 'No major external shock', detail: 'Use this round to pursue your objectives or repair earlier trade-offs.', effects: {} };
+  const eventForYear = game => { const entry = game.events.find(event => event.year === game.year); return entry ? EVENTS.find(event => event.id === entry.id) : null; };
+  function eventEffects(game, event) {
+    const effects = { ...event.effects };
+    let buffer = '';
+    let factor = 1;
+    if (event.tag === 'climate' && game.metrics.climate >= 55) { factor = .6; buffer = 'Climate resilience softened the damage.'; }
+    if (event.tag === 'commodity' && (game.metrics.trade >= 55 || game.profile.abundance === 'limited deposits')) { factor = .65; buffer = 'Lower commodity dependence softened the impact.'; }
+    if (event.tag === 'trade' && game.profile.tradeBloc !== 'None' && game.metrics.partnerships >= 55) { factor = .75; buffer = 'Trade partnerships moderated the shock.'; }
+    if (event.tag === 'health' && game.metrics.health >= 62) { factor = .6; buffer = 'Stronger healthcare moderated the damage.'; }
+    if (event.tag === 'governance' && institutions(game.metrics) >= 63) { factor = .7; buffer = 'Stronger institutions limited the damage.'; }
+    for (const [key, delta] of Object.entries(effects)) {
+      const harmful = LOWER.has(key) ? delta > 0 : delta < 0;
+      if (harmful) effects[key] = round(delta * factor);
+    }
+    return { effects, buffer };
   }
-
   function advance(game, ids) {
-    if (!game || game.round < 1 || game.round > ROUNDS) throw new Error('Start a new game first.');
+    if (!game || game.year < 1 || game.year > ROUNDS) throw new Error('Start a new game first.');
     if (!Array.isArray(ids) || ids.length < 1 || ids.length > 2 || new Set(ids).size !== ids.length) throw new Error('Choose one or two different policies.');
     const policies = ids.map(id => POLICIES.find(policy => policy.id === id));
     if (policies.some(policy => !policy)) throw new Error('Choose a listed policy.');
@@ -88,32 +236,80 @@
     const available = budget(game);
     if (spending > available + BORROW_LIMIT) throw new Error('These policies exceed the budget and borrowing limit.');
     const next = {
-      ...game, metrics: { ...game.metrics }, debt: game.debt + Math.max(0, spending - available),
+      ...game, metrics: { ...game.metrics }, debt: game.debt,
       revenueBonus: policies.reduce((total, policy) => total + (policy.revenueNextRound || 0), 0),
       pending: [...game.pending], history: [...game.history]
     };
-    const before = { ...next.metrics };
-    const factor = implementation(before);
-    const delivered = [];
+    const before = snapshot(next);
+    const factor = implementation(before.metrics);
     const contributions = [];
+    const borrowed = Math.max(0, spending - available);
+    if (borrowed) contributions.push({ title: 'New borrowing', source: 'Budget', effects: apply(next, { debt: borrowed }) });
     for (const policy of policies) {
-      contributions.push({ title: policy.title, source: 'Chosen this round', effects: apply(next.metrics, scaled(policy.now, policy.reform ? 1 : factor)) });
-      for (const delayed of policy.later) next.pending.push({ due: game.round + delayed.after, title: policy.title, effects: scaled(delayed.effects, policy.reform ? 1 : factor) });
+      contributions.push({ title: policy.title, source: 'Chosen this year', effects: apply(next, scaled(policy.now, policy.reform ? 1 : factor)) });
+      for (const delayed of policy.later) next.pending.push({ due: game.year + delayed.after, title: policy.title, effects: scaled(delayed.effects, policy.reform ? 1 : factor) });
     }
     next.pending = next.pending.filter(item => {
-      if (item.due !== game.round) return true;
-      contributions.push({ title: item.title, source: 'Earlier investment', effects: apply(next.metrics, item.effects) });
-      delivered.push(item.title);
+      if (item.due !== game.year) return true;
+      contributions.push({ title: item.title, source: 'Earlier investment', effects: apply(next, item.effects) });
       return false;
     });
-    const event = shock(game.round, next.metrics);
-    contributions.push({ title: event.title, source: 'External event', effects: apply(next.metrics, event.effects) });
-    const changes = Object.fromEntries(Object.keys(START).map(metric => [metric, next.metrics[metric] - before[metric]]));
-    next.history.push({ round: game.round, policies: ids, spending, available, borrowed: Math.max(0, spending - available), factor: Math.round(factor * 100), delivered, event: event.title, changes, contributions });
-    next.round = game.round + 1;
+    const event = eventForYear(game);
+    let buffer = '';
+    if (event) {
+      const outcome = eventEffects(next, event);
+      buffer = outcome.buffer;
+      contributions.push({ title: event.title, source: 'Random event', effects: apply(next, outcome.effects) });
+    }
+    const changes = Object.fromEntries(METRICS.map(metric => [metric.id, stat(next, metric.id) - (metric.id === 'debt' ? before.debt : before.metrics[metric.id])]));
+    next.history.push({ year: game.year, policies: [...ids], spending, available, borrowed, factor: round(factor * 100), event: event?.title || '', buffer, changes, contributions, before });
+    next.year = game.year + 1;
     return next;
   }
-
-  root.EconostanEngine = { ROUNDS, BORROW_LIMIT, START, GOALS, POLICIES, METRICS, create, advance, budget, implementation, institutions, goalValue, goalMet, shock };
+  function policyScore(game, policy) {
+    const effects = { ...policy.now };
+    for (const delayed of policy.later) for (const [key, delta] of Object.entries(delayed.effects)) effects[key] = (effects[key] || 0) + delta * (delayed.after === 1 ? .8 : .5);
+    const directional = key => (LOWER.has(key) ? -1 : 1) * (effects[key] || 0);
+    let score = -.45 * policy.cost;
+    for (const id of game.objectives) {
+      const goal = definition(id);
+      if (goal.metric === 'hdi') score += (directional('health') + directional('education')) * .6 + directional('gdp') / 60;
+      else if (goal.metric === 'unemployment') score += directional('jobs') * 2;
+      else if (goal.metric === 'institutions') score += (directional('capacity') + directional('corruption')) * 1.3;
+      else if (goal.metric === 'gdp') score += directional('gdp') / 45;
+      else score += directional(goal.metric) * (game.mode === 'all' ? .45 : 1.5);
+    }
+    score += Object.entries(effects).reduce((sum, [key, delta]) => sum + (LOWER.has(key) ? -delta : delta) * (key === 'gdp' ? .003 : .08), 0);
+    if (policy.id === 'tariff' && game.metrics.inflation > 8) score -= 2;
+    return score;
+  }
+  function advice(game) {
+    const ranked = POLICIES.map(policy => ({ policy, score: policyScore(game, policy) })).sort((a, b) => b.score - a.score);
+    const fourthKind = (game.profile.seed + game.year) % 3;
+    const fourthIndex = [2, Math.floor(ranked.length / 2), ranked.length - 2][fourthKind];
+    const recommendations = [
+      { ...ranked[0], quality: 'good' }, { ...ranked[1], quality: 'good' },
+      { ...ranked.at(-1), quality: 'bad' },
+      { ...ranked[fourthIndex], quality: ['good', 'neutral', 'bad'][fourthKind] }
+    ];
+    const offset = (game.profile.seed + game.year) % 4;
+    return ADVISOR_NAMES.map((name, index) => {
+      const recommendation = recommendations[(index + offset) % 4];
+      const highlights = recommendation.policy.focus.map(key => {
+        const meta = METRICS.find(metric => metric.id === key);
+        const previous = game.history.at(-1);
+        return { label: meta.label, value: stat(game, key), unit: meta.unit, change: previous?.changes[key] || 0 };
+      });
+      return { name, policyId: recommendation.policy.id, suggestion: recommendation.policy.title, quality: recommendation.quality, highlights };
+    });
+  }
+  function tradeStats(game) {
+    const exports = Math.round((1.1 + game.metrics.trade / 32 + (game.profile.abundance === 'resource rich' ? .5 : 0)) * 10) / 10;
+    const imports = Math.round((1.2 + game.metrics.gdp / 1900 + game.profile.foodImportDependence / 180) * 10) / 10;
+    return { exports, imports, balance: Math.round((exports - imports) * 10) / 10,
+      partnerShare: clamp(round(game.profile.dependence - (game.metrics.trade - game.initial.trade) * .7), 12, 85),
+      resourceShare: clamp(round((game.profile.abundance === 'resource rich' ? 65 : 39) - (game.metrics.trade - game.initial.trade) * .7), 10, 85) };
+  }
+  root.EconostanEngine = { ROUNDS, BORROW_LIMIT, METRICS, SDGS, MACRO_GOALS, POLICIES, EVENTS, newScenario, create, advance, budget, implementation, institutions, stat, goalMet, definition, eventForYear, eventEffects, advice, tradeStats, hdi, unemployment };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.EconostanEngine;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

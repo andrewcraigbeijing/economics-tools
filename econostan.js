@@ -1,167 +1,147 @@
-/* Econostan runs locally; it does not submit student choices to a service. */
-const econostanUi = { game: null, selected: new Set(), recap: false };
-
+/* Fictional local teaching game. No choices are sent to a service. */
+const econostanUi = { game: null, scenario: null, selected: new Set(), recap: false };
 function econostanPage() {
-  const E = EconostanEngine;
-  const ui = econostanUi;
-  let game = ui.game;
-  const number = value => (value > 0 ? '+' : '') + value;
-  const valueText = (metric, value) => `${value}${metric.unit}`;
-  const byId = id => E.GOALS.find(goal => goal.id === id);
-  const policyById = id => E.POLICIES.find(policy => policy.id === id);
-
-  function dashboard(metrics, selected = []) {
-    return `<div class="econ-indicators">${E.METRICS.map(metric => {
-      const value = metrics[metric.id];
-      const progress = metric.lowerIsBetter ? 100 - value : value;
-      const priority = selected.some(id => byId(id).sdg === metric.sdg);
-      return `<article class="econ-indicator${priority ? ' is-priority' : ''}">
-        <span class="econ-sdg">SDG ${metric.sdg}${priority ? ' · Priority' : ''}</span>
-        <strong>${metric.label}</strong><span class="econ-number">${valueText(metric, value)}</span>
-        <span class="econ-meter" role="img" aria-label="${metric.label}: ${valueText(metric, value)}; ${metric.lowerIsBetter ? 'lower' : 'higher'} is better"><i style="width:${progress}%"></i></span>
-        <small>${metric.lowerIsBetter ? 'Lower is better' : 'Higher is better'}</small>
-      </article>`;
-    }).join('')}</div>`;
-  }
-  function goals(metrics, ids) {
-    return `<div class="econ-goals">${ids.map(id => {
-      const goal = byId(id);
-      return `<div class="econ-goal"><span class="econ-sdg">SDG ${goal.sdg}</span><strong>${goal.title}</strong><span>Now ${E.goalValue(metrics, goal)}${goal.unit} · Aim ${goal.direction === 'down' ? '≤' : '≥'} ${goal.target}${goal.unit}</span></div>`;
-    }).join('')}</div>`;
-  }
-  function shell(heading, description, content) {
-    app.innerHTML = `<div class="econostan"><a class="entry-link" href="#play">← Play</a>
-      <div class="page-top"><div class="eyebrow">DEVELOPMENT ECONOMICS · POLICY GAME</div><h1>${heading}</h1><p>${description}</p></div>
-      ${content}</div>`;
-  }
-  function intro() {
-    shell('Econostan', 'Lead a fictional country through five policy rounds. Choose two development goals, then decide how to use a limited public budget.', `
-      <div class="econ-intro">
-        <section class="panel"><span class="tag">COUNTRY BRIEF</span><h2>A difficult starting point</h2>
-          <p>Econostan depends heavily on one export. Many rural households struggle to reach clinics, schools and markets. Public services face limited administrative capacity and procurement risks. Debt already absorbs part of the budget.</p>
-          <p>Growth, poverty reduction, equality and sustainability may pull in different directions. Policies can take several rounds to work.</p>
-          <p class="saved">All figures are invented teaching indices. Results illustrate economic mechanisms; they are not forecasts or official SDG measurements. Your choices stay in this tab until reload.</p>
-        </section>
-        <section class="panel"><fieldset class="econ-objectives"><legend>Choose two SDG objectives</legend>
-          ${E.GOALS.map(goal => `<label><input type="checkbox" value="${goal.id}" name="econ-objective"><span class="econ-sdg">SDG ${goal.sdg}</span><strong>${goal.title}</strong><small>Starting ${E.goalValue(E.START, goal)}${goal.unit} · Aim ${goal.direction === 'down' ? '≤' : '≥'} ${goal.target}${goal.unit}</small></label>`).join('')}
-        </fieldset><p id="econ-start-status" class="saved" role="status">Choose two goals to begin.</p><button id="econ-start" disabled>Start governing</button></section>
-      </div>`);
-    const checks = [...app.querySelectorAll('[name="econ-objective"]')];
-    const button = app.querySelector('#econ-start');
-    const status = app.querySelector('#econ-start-status');
-    checks.forEach(check => check.onchange = () => {
-      const selected = checks.filter(item => item.checked);
-      if (selected.length > 2) {
-        check.checked = false;
-        status.textContent = 'Choose exactly two objectives.';
-      } else {
-        status.textContent = selected.length === 2 ? 'Ready to govern.' : 'Choose two goals to begin.';
-      }
-      button.disabled = checks.filter(item => item.checked).length !== 2;
-    });
-    button.onclick = () => {
-      ui.game = E.create(checks.filter(item => item.checked).map(item => item.value));
-      ui.selected.clear();
-      ui.recap = false;
-      render();
-    };
-  }
-  function round() {
-    const available = E.budget(game);
-    const event = E.shock(game.round, game.metrics);
-    const factor = Math.round(E.implementation(game.metrics) * 100);
-    shell(`Round ${game.round} of ${E.ROUNDS}`, 'Choose one or two policies. Spending above this round’s budget becomes new debt, up to the borrowing limit.', `
-      ${goals(game.metrics, game.objectives)}
-      <section class="panel econ-finance"><div><span class="tag">THIS ROUND</span><h2>${available} budget units</h2><p>Debt: ${game.debt} units · Debt service: ${Math.ceil(game.debt / 15)} unit${Math.ceil(game.debt / 15) === 1 ? '' : 's'} · Borrow up to ${E.BORROW_LIMIT} more units.</p></div>
-        <div><span class="tag">POLICY DELIVERY</span><h2>${factor}% effective</h2><p>Administrative capacity and corruption risk reduce helpful policy effects. Harmful side effects still occur.</p></div></section>
-      <section class="panel econ-event"><span class="tag">EXTERNAL CONDITIONS</span><h3>${event.title}</h3><p>${event.detail}</p></section>
-      <h2>Your policy choices</h2><div class="econ-policy-grid">${E.POLICIES.map(policy => `<label class="econ-policy">
-        <span class="econ-policy-title"><input type="checkbox" name="econ-policy" value="${policy.id}" ${ui.selected.has(policy.id) ? 'checked' : ''}><strong>${policy.title}</strong><span class="econ-cost">${policy.cost} units</span></span>
-        <span>${policy.benefit}</span><small>Trade-off: ${policy.tradeoff}</small>
-      </label>`).join('')}</div>
-      <section class="panel econ-action"><strong id="econ-choice-summary"></strong><p id="econ-choice-status" class="saved" role="status"></p><button id="econ-implement">Implement policies</button><p class="saved">Unspent budget expires each round. Delayed effects appear in later rounds.</p></section>
-      <section class="econ-dashboard"><h2>SDG dashboard</h2>${dashboard(game.metrics, game.objectives)}<p class="saved">The institutional goal combines administrative capacity with lower corruption risk. These are simplified indices, not official SDG statistics.</p></section>`);
-    const checks = [...app.querySelectorAll('[name="econ-policy"]')];
-    const status = app.querySelector('#econ-choice-status');
-    const summary = app.querySelector('#econ-choice-summary');
-    const button = app.querySelector('#econ-implement');
-    function update() {
-      const cost = [...ui.selected].reduce((total, id) => total + policyById(id).cost, 0);
-      const borrowed = Math.max(0, cost - available);
-      summary.textContent = `${ui.selected.size} of 2 policies · ${cost} units spent${borrowed ? ` · ${borrowed} borrowed` : ''}`;
-      button.disabled = ui.selected.size === 0;
-    }
-    checks.forEach(check => check.onchange = () => {
-      const selected = checks.filter(item => item.checked).map(item => item.value);
-      const cost = selected.reduce((total, id) => total + policyById(id).cost, 0);
-      if (selected.length > 2 || cost > available + E.BORROW_LIMIT) {
-        check.checked = false;
-        status.textContent = selected.length > 2 ? 'Choose at most two policies.' : `These policies cost more than ${available + E.BORROW_LIMIT} units, including borrowing.`;
-      } else {
-        status.textContent = '';
-      }
-      ui.selected = new Set(checks.filter(item => item.checked).map(item => item.value));
-      update();
-    });
-    button.onclick = () => {
-      try {
-        ui.game = E.advance(ui.game, [...ui.selected]);
-        ui.selected.clear();
-        ui.recap = true;
-        render();
-      } catch (error) {
-        status.textContent = error.message;
-      }
-    };
-    update();
-  }
-  function recap() {
-    const report = game.history.at(-1);
-    const changed = E.METRICS.filter(metric => report.changes[metric.id] !== 0);
-    shell(`Round ${report.round} results`, 'See how your choices and the external conditions affected Econostan.', `
-      <div class="econ-recap-grid"><section class="panel"><span class="tag">YOUR DECISIONS</span><h2>${report.policies.map(id => policyById(id).title).join(' + ')}</h2>
-        <p>Spent ${report.spending} of ${report.available} budget units${report.borrowed ? `; borrowed ${report.borrowed}` : ''}. Helpful effects were delivered at ${report.factor}% effectiveness.</p>
-        <p><strong>External event:</strong> ${report.event}.</p>
-        <p><strong>Earlier investments delivered:</strong> ${report.delivered.length ? [...new Set(report.delivered)].join(', ') : 'None this round.'}</p>
-        <p class="saved">Some effects from this round are scheduled for later. A result can combine policy effects, delayed benefits and the external event.</p></section>
-      <section class="panel"><span class="tag">WHAT CHANGED</span><div class="econ-deltas">${changed.length ? changed.map(metric => {
-        const delta = report.changes[metric.id];
-        const favorable = metric.lowerIsBetter ? delta < 0 : delta > 0;
-        return `<div><span>${metric.label}</span><strong class="${favorable ? 'econ-good' : 'econ-bad'}">${number(delta)}${metric.unit}</strong></div>`;
-      }).join('') : '<p>No measured indicators changed this round.</p>'}</div></section></div>
-      <details class="panel econ-trace"><summary>See what caused each change</summary><ul>${report.contributions.filter(item => Object.keys(item.effects).length).map(item => `<li><strong>${item.title}</strong> <span class="saved">(${item.source})</span>: ${Object.entries(item.effects).map(([id, delta]) => `${E.METRICS.find(metric => metric.id === id).label} ${number(delta)}`).join(' · ')}</li>`).join('')}</ul></details>
-      ${goals(game.metrics, game.objectives)}
-      <div class="controls"><button id="econ-continue">${game.round > E.ROUNDS ? 'See final report' : `Continue to round ${game.round}`}</button></div>`);
-    app.querySelector('#econ-continue').onclick = () => { ui.recap = false; render(); };
-  }
-  function finalReport() {
-    const selected = game.objectives.map(byId);
-    const achieved = selected.filter(goal => E.goalMet(game.metrics, goal)).length;
-    shell('Econostan: your results', `${achieved} of 2 chosen development objectives reached their illustrative targets after five rounds.`, `
-      <section class="panel"><span class="tag">YOUR PRIORITIES</span><div class="econ-final-goals">${selected.map(goal => {
-        const start = E.goalValue(E.START, goal);
-        const finish = E.goalValue(game.metrics, goal);
-        return `<article><span class="econ-sdg">SDG ${goal.sdg}</span><h2>${goal.title}</h2>
-          <strong>${start}${goal.unit} → ${finish}${goal.unit}</strong><p>${E.goalMet(game.metrics, goal) ? 'Target reached' : 'Target not yet reached'} · Aim ${goal.direction === 'down' ? '≤' : '≥'} ${goal.target}${goal.unit}</p></article>`;
-      }).join('')}</div><p>Final debt: ${game.debt} budget units${game.debt > 15 ? ` · ${game.debt - 15} more than at the start` : ''}.</p>
-      ${game.pending.length ? `<p class="saved">Effects still due beyond the game: ${[...new Set(game.pending.map(item => item.title))].join(', ')}. Their future outcomes are not counted above.</p>` : ''}</section>
-      <section class="econ-dashboard"><h2>All SDG indicators</h2>${dashboard(game.metrics, game.objectives)}</section>
-      <section class="panel"><h2>Your policy record</h2><ol class="econ-timeline">${game.history.map(item => `<li><strong>Round ${item.round}:</strong> ${item.policies.map(id => policyById(id).title).join(' + ')} · ${item.event}${item.borrowed ? ` · borrowed ${item.borrowed}` : ''}</li>`).join('')}</ol>
-        <h3>Evaluate your strategy</h3><ol class="steps"><li>Which policy had a delayed benefit, and was it worth its cost?</li><li>Who might have gained or lost even when an average indicator improved?</li><li>How did institutions, trade and debt limit your choices?</li></ol>
-        <p class="saved">Econostan is a fictional teaching simulation. Its indices and targets are illustrative, not official SDG measurements or evidence that a policy would have the same effect in a real country.</p>
-        <button id="econ-restart">Play again with new objectives</button></section>`);
-    app.querySelector('#econ-restart').onclick = () => { ui.game = null; ui.selected.clear(); ui.recap = false; render(); };
-  }
-  function render() {
-    game = ui.game;
-    if (!ui.game) intro();
-    else if (ui.recap) recap();
-    else if (ui.game.round > E.ROUNDS) finalReport();
-    else round();
-    const heading = app.querySelector('.econostan h1');
-    heading?.setAttribute('tabindex', '-1');
-    heading?.focus({ preventScroll: true });
+  const E = EconostanEngine, ui = econostanUi;
+  const byPolicy = id => E.POLICIES.find(p => p.id === id);
+  const byMetric = id => E.METRICS.find(m => m.id === id);
+  const fmt = (id, n) => id === 'gdp' ? '$' + Math.round(n).toLocaleString() : id === 'debt' ? (n < 0 ? '-$' + Math.abs(n) : '$' + n) + 'bn' : id === 'hdi' ? Number(n).toFixed(3) : n + (byMetric(id)?.unit || (id === 'unemployment' ? '%' : '/100'));
+  const money = n => fmt('debt', n), signed = n => (n > 0 ? '+' : '') + n;
+  const label = g => g.sdg ? 'SDG ' + g.sdg : 'MACRO';
+  function shell(title, description, body) {
+    app.innerHTML = '<div class="econostan"><a class="entry-link" href="#play">← Play</a><div class="page-top"><div class="eyebrow">DEVELOPMENT ECONOMICS · POLICY GAME</div><h1>' + title + '</h1><p>' + description + '</p></div>' + body + '</div>';
+    app.querySelector('h1').setAttribute('tabindex', '-1');
+    app.querySelector('h1').focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
+  function profile(s) {
+    const p = s.profile;
+    const item = (name, value, note) => '<div><small>' + name + '</small><strong>' + value + '</strong><span>' + note + '</span></div>';
+    return '<div class="econ-profile">' +
+      item('Resources', p.abundance === 'resource rich' ? 'Resource rich' : 'Resource poor', p.resource + ' ' + (p.abundance === 'resource rich' ? 'exports' : 'deposits')) +
+      item('Trade position', p.geography + ' · ' + p.tradeBloc, p.dependence + '% of trade tied to ' + p.partner) +
+      item('People and work', p.population + ' million people', p.ruralShare + '% rural · ' + p.informalEmployment + '% informal employment') +
+      item('Environment', p.concern, p.foodImportDependence + '% food import dependence') +
+      item('Starting debt', money(s.debt), 'Debt service reduces the annual budget') +
+      item('Services', 'Education ' + s.metrics.education + '/100', 'Health ' + s.metrics.health + '/100') + '</div>';
+  }
+  function goals(g) {
+    return '<div class="econ-targets">' + g.objectives.map(id => {
+      const goal = E.definition(id), met = E.goalMet(g, id);
+      return '<article class="econ-target' + (met ? ' met' : '') + '"><small>' + label(goal) + ' · ' + (met ? 'Reached' : 'In progress') + '</small><strong>' + goal.title + '</strong><span>' + fmt(goal.metric, E.stat(g, goal.metric)) + ' → ' + (goal.direction === 'down' ? '≤' : '≥') + ' ' + fmt(goal.metric, g.targets[id]) + '</span></article>';
+    }).join('') + '</div>';
+  }
+  function statsCard(name, key, value, note = '') {
+    return '<article class="econ-stat"><small>' + name + '</small><strong>' + fmt(key, value) + '</strong>' + (note ? '<span>' + note + '</span>' : '') + '</article>';
+  }
+  function dashboards(g) {
+    const t = E.tradeStats(g);
+    const sdgs = E.SDGS.map(goal => {
+      const priority = g.objectives.includes(goal.id);
+      return '<article class="econ-sdg-card' + (priority ? ' is-priority' : '') + '"><small>SDG ' + goal.sdg + (priority ? ' · Target' : '') + '</small><strong>' + goal.title + '</strong><span>' + fmt(goal.metric, E.stat(g, goal.metric)) + '</span>' + (priority ? '<em>Aim ' + (goal.direction === 'down' ? '≤' : '≥') + ' ' + fmt(goal.metric, g.targets[goal.id]) + '</em>' : '') + '</article>';
+    }).join('');
+    const tab = (title, caption, body) => '<details class="panel econ-tab"><summary>' + title + ' <span>' + caption + '</span></summary><div class="econ-tab-body">' + body + '</div></details>';
+    return '<div class="econ-dashboards">' +
+      tab('SDGs', 'All 17 goals', '<p class="saved">Fictional indicators, not official SDG measures.</p><div class="econ-sdg-grid">' + sdgs + '</div>') +
+      tab('Macroeconomic statistics', 'Output, prices, jobs, debt', '<div class="econ-stat-grid">' +
+        statsCard('HDI proxy', 'hdi', E.hdi(g), 'Simplified health, education and income index') +
+        statsCard('GDP per capita', 'gdp', g.metrics.gdp, 'Spondula per person') +
+        statsCard('Unemployment proxy', 'unemployment', E.unemployment(g)) +
+        statsCard('Inflation', 'inflation', g.metrics.inflation) +
+        statsCard('Public debt', 'debt', g.debt) +
+        statsCard('Annual policy budget', 'debt', E.budget(g), 'Spondula billion') + '</div>') +
+      tab('Trade statistics', 'Exports, imports, dependence', '<div class="econ-stat-grid">' +
+        statsCard('Exports', 'debt', t.exports, 'Spondula billion · illustrative') +
+        statsCard('Imports', 'debt', t.imports, 'Spondula billion · illustrative') +
+        statsCard('Trade balance', 'debt', t.balance, 'Spondula billion · illustrative') +
+        statsCard('Trade with ' + g.profile.partner, 'unemployment', t.partnerShare, 'Share of total trade') +
+        statsCard(g.profile.resource + ' in exports', 'unemployment', t.resourceShare, 'Share of total exports') +
+        '<article class="econ-stat"><small>Trade bloc</small><strong>' + g.profile.tradeBloc + '</strong><span>' + g.profile.geography + '</span></article></div>') +
+      tab('Development statistics', 'People, services, institutions', '<div class="econ-stat-grid">' +
+        ['poverty','food','health','education','gender','water','energy','inequality','capacity','corruption','climate'].map(id => statsCard(byMetric(id).label, id, E.stat(g, id))).join('') +
+        statsCard('Informal employment', 'unemployment', g.profile.informalEmployment) +
+        statsCard('Rural population', 'unemployment', g.profile.ruralShare) +
+        statsCard('Food import dependence', 'unemployment', g.profile.foodImportDependence) + '</div>') + '</div>';
+  }
+  function intro() {
+    ui.scenario ||= E.newScenario();
+    shell('Econostan', 'Guide a fictional country through 10 years. Weigh advice, choose policies and respond to events.', '<section class="panel"><span class="tag">COUNTRY BRIEF</span><h2>Your Econostan</h2>' + profile(ui.scenario) + '<button class="secondary" id="econ-reroll">Generate another starting country</button><p class="saved">Currency: Spondula ($). Figures are invented teaching estimates. Progress stays in this tab.</p></section>' +
+      '<section class="panel econ-setup"><fieldset class="econ-mode"><legend>Choose your targets for the 10 years</legend>' +
+      [['choose','Choose four SDGs','Pick four goals below.'],['random','Four random SDGs','The game chooses four goals.'],['all','All 17 SDGs','Try to improve every goal.'],['macro','Macroeconomic targets','HDI proxy, GDP per capita, unemployment and inflation.']].map(([id,title,note],i) => '<label><input type="radio" name="econ-mode" value="' + id + '"' + (!i ? ' checked' : '') + '><span><strong>' + title + '</strong><small>' + note + '</small></span></label>').join('') +
+      '</fieldset><fieldset class="econ-objectives" id="econ-objectives"><legend>Select exactly four SDGs</legend><div class="econ-objective-grid">' +
+      E.SDGS.map(goal => '<label><input type="checkbox" name="econ-objective" value="' + goal.id + '"><span><small>SDG ' + goal.sdg + '</small><strong>' + goal.title + '</strong></span></label>').join('') +
+      '</div></fieldset><p id="econ-start-status" class="saved" role="status">0 of 4 SDGs selected.</p><button id="econ-start" disabled>Start year 1</button></section>');
+    const mode = () => app.querySelector('[name="econ-mode"]:checked').value;
+    const checks = [...app.querySelectorAll('[name="econ-objective"]')];
+    const status = app.querySelector('#econ-start-status'), start = app.querySelector('#econ-start');
+    function update() {
+      const manual = mode() === 'choose', count = checks.filter(c => c.checked).length;
+      app.querySelector('#econ-objectives').hidden = !manual;
+      start.disabled = manual && count !== 4;
+      status.textContent = manual ? count + ' of 4 SDGs selected.' : 'Ready to begin.';
+    }
+    checks.forEach(c => c.onchange = () => {
+      if (checks.filter(x => x.checked).length > 4) { c.checked = false; status.textContent = 'Choose at most four SDGs.'; }
+      else update();
+    });
+    app.querySelectorAll('[name="econ-mode"]').forEach(c => c.onchange = update);
+    app.querySelector('#econ-reroll').onclick = () => { ui.scenario = E.newScenario(); intro(); };
+    start.onclick = () => {
+      ui.game = E.create({ mode: mode(), chosen: checks.filter(c => c.checked).map(c => c.value), scenario: ui.scenario });
+      ui.selected.clear(); ui.recap = false; render();
+    };
+  }
+  function year(g) {
+    const available = E.budget(g), event = E.eventForYear(g);
+    const advisers = E.advice(g);
+    shell('Year ' + g.year + ' of ' + E.ROUNDS, 'Read the advisers’ views, then choose one or two policies. Advice can be useful or misleading.',
+      '<section class="panel econ-year-brief"><div><span class="tag">YOUR TARGETS</span><h2>' + (g.mode === 'all' ? 'All 17 SDGs' : g.mode === 'macro' ? 'Macroeconomic targets' : 'Four SDGs') + '</h2><p>One round equals one year.</p></div><div><span class="tag">ANNUAL BUDGET</span><h2>' + money(available) + '</h2><p>Debt ' + money(g.debt) + ' · Borrow up to ' + money(E.BORROW_LIMIT) + '</p></div><div><span class="tag">DELIVERY</span><h2>' + Math.round(E.implementation(g.metrics) * 100) + '%</h2><p>Capacity and corruption influence policy results.</p></div></section>' +
+      '<details class="panel econ-target-panel"' + (g.objectives.length <= 4 ? ' open' : '') + '><summary>Your game targets <span>' + g.objectives.length + ' targets</span></summary>' + goals(g) + '</details>' +
+      '<section class="panel econ-event"><span class="tag">THIS YEAR’S EVENT</span><h2>' + (event?.title || 'No major external event') + '</h2><p>' + (event?.detail || 'Conditions are relatively stable this year.') + '</p></section>' +
+      '<section class="econ-advisers"><h2>Advice at the start of the year</h2><p class="saved">Each adviser highlights two indicators and suggests one policy. Judge each recommendation for yourself.</p><div class="econ-adviser-grid">' +
+      advisers.map(a => '<article class="panel econ-adviser"><h3>' + a.name + '</h3><div class="econ-highlights">' + a.highlights.map(h => {
+        const id = E.METRICS.find(m => m.label === h.label).id;
+        return '<div><small>' + h.label + '</small><strong>' + fmt(id, h.value) + '</strong><span>' + (h.change ? signed(h.change) + ' since last year' : 'Current level') + '</span></div>';
+      }).join('') + '</div><p><strong>Suggested policy:</strong> ' + a.suggestion + '</p></article>').join('') + '</div></section>' +
+      '<section class="econ-choices"><h2>Choose policies</h2><div class="econ-policy-grid">' + E.POLICIES.map(p => '<label class="econ-policy"><span class="econ-policy-title"><input type="checkbox" name="econ-policy" value="' + p.id + '"' + (ui.selected.has(p.id) ? ' checked' : '') + '><strong>' + p.title + '</strong><span class="econ-cost">' + money(p.cost) + '</span></span><span>' + p.benefit + '</span><small>Trade-off: ' + p.tradeoff + '</small></label>').join('') + '</div></section>' +
+      '<section class="panel econ-action"><strong id="econ-choice-summary"></strong><p id="econ-choice-status" class="saved" role="status"></p><button id="econ-implement">Implement policies</button><p class="saved">Unspent budget expires each year. Some effects arrive later.</p></section>' + dashboards(g));
+    const checks = [...app.querySelectorAll('[name="econ-policy"]')], status = app.querySelector('#econ-choice-status'), summary = app.querySelector('#econ-choice-summary'), button = app.querySelector('#econ-implement');
+    function update() {
+      const cost = [...ui.selected].reduce((n,id) => n + byPolicy(id).cost, 0), borrowed = Math.max(0, cost - available);
+      summary.textContent = ui.selected.size + ' of 2 policies · ' + money(cost) + ' spent' + (borrowed ? ' · ' + money(borrowed) + ' borrowed' : '');
+      button.disabled = !ui.selected.size;
+    }
+    checks.forEach(c => c.onchange = () => {
+      const selected = checks.filter(x => x.checked), cost = selected.reduce((n,x) => n + byPolicy(x.value).cost, 0);
+      if (selected.length > 2 || cost > available + E.BORROW_LIMIT) { c.checked = false; status.textContent = selected.length > 2 ? 'Choose at most two policies.' : 'The limit including borrowing is ' + money(available + E.BORROW_LIMIT) + '.'; }
+      else status.textContent = '';
+      ui.selected = new Set(checks.filter(x => x.checked).map(x => x.value)); update();
+    });
+    button.onclick = () => { try { ui.game = E.advance(g, [...ui.selected]); ui.selected.clear(); ui.recap = true; render(); } catch (error) { status.textContent = error.message; } };
+    update();
+  }
+  function recap(g) {
+    const r = g.history.at(-1), changed = E.METRICS.filter(m => r.changes[m.id]);
+    shell('Year ' + r.year + ' results', 'Review what changed before making next year’s decisions.',
+      '<div class="econ-recap-grid"><section class="panel"><span class="tag">YOUR DECISIONS</span><h2>' + r.policies.map(id => byPolicy(id).title).join(' + ') + '</h2><p>Spent ' + money(r.spending) + ' of ' + money(r.available) + (r.borrowed ? '; borrowed ' + money(r.borrowed) : '') + '. Helpful effects were delivered at ' + r.factor + '% effectiveness.</p><p><strong>Event:</strong> ' + (r.event || 'No major external event') + (r.buffer ? ' · ' + r.buffer : '') + '</p></section>' +
+      '<section class="panel"><span class="tag">INDICATOR CHANGES</span><div class="econ-deltas">' + (changed.length ? changed.map(m => {
+        const d = r.changes[m.id], favorable = m.lowerIsBetter ? d < 0 : d > 0;
+        const value = m.id === 'gdp' || m.id === 'debt' ? (d > 0 ? '+' : '-') + fmt(m.id, Math.abs(d)) : signed(d) + m.unit;
+        return '<div><span>' + m.label + '</span><strong class="' + (favorable ? 'econ-good' : 'econ-bad') + '">' + value + '</strong></div>';
+      }).join('') : '<p>No indicator changed.</p>') + '</div></section></div>' +
+      '<details class="panel econ-trace"><summary>See what caused each change</summary><ul>' + r.contributions.filter(c => Object.keys(c.effects).length).map(c => '<li><strong>' + c.title + '</strong> <span class="saved">(' + c.source + ')</span>: ' + Object.entries(c.effects).map(([id,n]) => byMetric(id).label + ' ' + signed(n)).join(' · ') + '</li>').join('') + '</ul></details>' +
+      '<div class="controls"><button id="econ-continue">' + (g.year > E.ROUNDS ? 'See final report' : 'Continue to year ' + g.year) + '</button></div>');
+    app.querySelector('#econ-continue').onclick = () => { ui.recap = false; render(); };
+  }
+  function finish(g) {
+    const achieved = g.objectives.filter(id => E.goalMet(g,id)).length;
+    shell('Econostan: your results', achieved + ' of ' + g.objectives.length + ' targets reached after 10 years. Compare outcomes and assess the trade-offs.',
+      '<section class="panel"><span class="tag">YOUR TARGETS</span><h2>' + achieved + ' of ' + g.objectives.length + ' reached</h2><div class="econ-final-goals">' + g.objectives.map(id => {
+        const goal = E.definition(id), start = E.stat({ metrics: g.initial, debt: g.initial.debt }, goal.metric);
+        return '<article><small>' + label(goal) + ' · ' + (E.goalMet(g,id) ? 'Reached' : 'Not yet reached') + '</small><h3>' + goal.title + '</h3><strong>' + fmt(goal.metric,start) + ' → ' + fmt(goal.metric,E.stat(g,goal.metric)) + '</strong><p>Aim ' + (goal.direction === 'down' ? '≤' : '≥') + ' ' + fmt(goal.metric,g.targets[id]) + '</p></article>';
+      }).join('') + '</div><p>Final public debt: ' + money(g.debt) + ' · Started at ' + money(g.initial.debt) + '.</p>' + (g.pending.length ? '<p class="saved">Some policy effects are due after year 10 and are not counted above.</p>' : '') + '</section>' +
+      dashboards(g) + '<section class="panel"><h2>Your 10-year record</h2><ol class="econ-timeline">' + g.history.map(r => '<li><strong>Year ' + r.year + ':</strong> ' + r.policies.map(id => byPolicy(id).title).join(' + ') + ' · ' + (r.event || 'No major event') + (r.borrowed ? ' · borrowed ' + money(r.borrowed) : '') + '</li>').join('') + '</ol><h3>Evaluate your strategy</h3><ol class="steps"><li>Which advice was helpful, and which was misleading?</li><li>Which policy had a delayed benefit or hidden cost?</li><li>How did debt, institutions, trade and events affect your choices?</li></ol><p class="saved">All outcomes are illustrative. This is a teaching game, not an economic forecast.</p><button id="econ-restart">Play again with a new country</button></section>');
+    app.querySelector('#econ-restart').onclick = () => { ui.game = null; ui.scenario = null; ui.recap = false; ui.selected.clear(); render(); };
+  }
+  function render() { if (!ui.game) intro(); else if (ui.recap) recap(ui.game); else if (ui.game.year > E.ROUNDS) finish(ui.game); else year(ui.game); }
   render();
 }

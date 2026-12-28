@@ -395,14 +395,56 @@ body[data-screen="study-menu"] footer {
 .econ-final-goals p { margin: 6px 0 0; }
 .econ-timeline { padding-left: 22px; line-height: 1.8; font-size: 13px; }
 .econ-timeline li { margin-bottom: 7px; }
+.econ-profile, .econ-stat-grid, .econ-sdg-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; }
+.econ-profile { margin: 18px 0; }
+.econ-profile > div, .econ-stat, .econ-sdg-card { display: grid; gap: 5px; padding: 13px; border: 1px solid var(--line); border-radius: 9px; background: #fff; }
+.econ-profile small, .econ-stat small, .econ-sdg-card small, .econ-target small { color: var(--green); font-weight: 700; }
+.econ-profile strong, .econ-stat strong, .econ-sdg-card strong { font-size: 15px; }
+.econ-profile span, .econ-stat span, .econ-sdg-card em { color: var(--muted); font-size: 12px; font-style: normal; }
+.econ-setup { margin-top: 18px; }
+.econ-mode { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; border: 0; padding: 0; margin: 0 0 22px; }
+.econ-mode legend { font: 700 18px Manrope, sans-serif; margin-bottom: 10px; }
+.econ-mode label, .econ-objective-grid label { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 9px; padding: 12px; cursor: pointer; background: #fff; }
+.econ-mode label:has(input:checked), .econ-objective-grid label:has(input:checked) { background: #eff5e9; border-color: var(--green); }
+.econ-mode input, .econ-objective-grid input { width: auto; flex: none; }
+.econ-mode label span, .econ-objective-grid label span { display: grid; gap: 3px; }
+.econ-mode small, .econ-objective-grid small { color: var(--muted); }
+.econ-objective-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.econ-objectives[hidden] { display: none; }
+.econ-year-brief { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.econ-year-brief h2 { margin: 7px 0; }
+.econ-year-brief p { margin: 0; }
+.econ-target-panel { margin: 16px 0; }
+.econ-target-panel summary, .econ-tab summary { cursor: pointer; font-weight: 800; }
+.econ-target-panel summary span, .econ-tab summary span { color: var(--muted); font-size: 12px; font-weight: 400; margin-left: 9px; }
+.econ-targets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 14px; }
+.econ-target { display: grid; gap: 5px; padding: 12px; border-radius: 8px; background: #f3f5f0; font-size: 13px; }
+.econ-target.met { background: #e9f3e8; }
+.econ-adviser-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px; }
+.econ-adviser h3 { margin: 0 0 12px; font-size: 16px; }
+.econ-adviser p { margin: 13px 0 0; font-size: 13px; }
+.econ-highlights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.econ-highlights div { display: grid; gap: 4px; background: #f3f5f0; border-radius: 7px; padding: 9px; }
+.econ-highlights small, .econ-highlights span { color: var(--muted); font-size: 11px; }
+.econ-highlights strong { font-size: 16px; }
+.econ-tab { margin: 9px 0; }
+.econ-tab-body { padding-top: 17px; }
+.econ-sdg-card.is-priority { border-color: #7ea769; background: #f5f9f2; }
+.econ-sdg-card span { font-size: 17px; font-weight: 700; }
+.econ-final-goals { margin: 14px 0; }
+.econ-final-goals small { color: var(--green); font-weight: 700; }
+.econ-final-goals h3 { margin: 8px 0; font-size: 16px; }
 @media (max-width: 800px) {
   .econ-intro, .econ-recap-grid, .econ-finance, .econ-policy-grid { grid-template-columns: 1fr; }
   .econ-indicators { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .econ-profile, .econ-stat-grid, .econ-sdg-grid, .econ-objective-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .econ-year-brief, .econ-adviser-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 540px) {
   .econ-goals, .econ-final-goals, .econ-indicators { grid-template-columns: 1fr; }
   .econ-goal span:last-child { margin-left: 0; width: 100%; }
   .econostan .panel { padding: 18px; }
+  .econ-profile, .econ-stat-grid, .econ-sdg-grid, .econ-objective-grid, .econ-mode, .econ-targets { grid-template-columns: 1fr; }
 }
 
 /* The activity pages use one top bar, with the full tool list on demand. */

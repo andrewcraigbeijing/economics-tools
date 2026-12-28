@@ -159,9 +159,9 @@ Use `scripts/manage-teachers.mjs` to issue private handouts, add accounts, rotat
 
 ## Econostan development game
 
-Open **Play → Econostan** or `#econostan`. Students choose two SDG development objectives and guide a fictional country through five rounds. Each round allows one or two policies within an annual budget plus limited borrowing. Procurement and administrative capacity affect how much of a helpful policy effect is delivered; trade choices affect jobs and export links, and some investments mature in later rounds. The round report separates new choices, earlier investments and external conditions. The final report compares the chosen goals with illustrative targets and prompts evaluation of trade-offs.
+Open **Play → Econostan** or `#econostan`. Students guide a randomized fictional country through 10 years, one round per year. They can choose four SDGs, receive four random SDGs, target all 17 SDGs, or focus on the HDI proxy, GDP per capita, unemployment and inflation. Each year four advisers highlight two indicators and suggest a policy; two recommendations are useful, at least one is misleading, and the fourth varies. Students choose one or two policies within the annual budget plus limited borrowing. Two to four nonrepeating events are selected from a catalogue of 40, with both benefits and costs possible. The final report compares targets and policy trade-offs.
 
-`econostan-engine.js` contains deterministic teaching rules; `econostan.js` renders the game locally. No AI, account, API key or backend is required. The figures are invented indices, not empirical forecasts or official SDG measures. Progress stays in the current tab and resets on reload. The first version is individual play; there is no class leaderboard or teacher control panel yet.
+`econostan-engine.js` contains the teaching rules; `econostan.js` renders the game locally. Four expandable dashboards cover all SDGs, macroeconomic, trade and development statistics. Currency is the fictional Spondula ($). The HDI and unemployment values are simplified proxies; the statistics are invented, not empirical forecasts or official SDG measures. No AI, account, API key or backend is required. Progress stays in the current tab and resets on reload. This is individual play; there is no class leaderboard or teacher control panel.
 
 Validation:
 

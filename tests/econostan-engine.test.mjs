@@ -3,54 +3,60 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const E = require('../econostan-engine.js');
 
-assert.throws(() => E.create(['poverty', 'poverty']), /two different/);
-assert.throws(() => E.create(['poverty', 'unknown']), /two different/);
-
-const start = E.create(['poverty', 'institutions']);
-assert.equal(E.budget(start), 8);
-assert.equal(E.institutions(start.metrics), 57);
-assert.throws(() => E.advance(start, []), /one or two/);
-assert.throws(() => E.advance(start, ['roads', 'roads']), /different/);
-assert.throws(() => E.advance(start, ['missing']), /listed/);
-
-const protectedMarket = E.advance(start, ['tariff']);
-assert.ok(protectedMarket.metrics.jobs > start.metrics.jobs);
-assert.ok(protectedMarket.metrics.trade < start.metrics.trade);
-assert.ok(protectedMarket.metrics.inequality > start.metrics.inequality);
-assert.equal(E.budget(protectedMarket), 9, 'Tariff revenue should last into the next budget.');
-assert.ok(E.shock(2, { ...start.metrics, trade: 45 }).effects.trade > E.shock(2, { ...start.metrics, trade: 44 }).effects.trade);
-assert.ok(E.shock(3, { ...start.metrics, climate: 50 }).effects.climate > E.shock(3, { ...start.metrics, climate: 49 }).effects.climate);
-
-const invested = E.advance(start, ['roads', 'renewables']);
-assert.equal(start.round, 1, 'An earlier game snapshot must stay unchanged.');
-assert.equal(start.metrics.trade, 35);
-assert.equal(invested.history[0].borrowed, 2);
-assert.equal(invested.debt, 17);
-assert.equal(E.budget(invested), 7, 'Borrowing increases next round’s debt service.');
-for (const metric of E.METRICS) {
-  const explained = invested.history[0].contributions.reduce((total, item) => total + (item.effects[metric.id] || 0), 0);
-  assert.equal(explained, invested.history[0].changes[metric.id], `The ${metric.label} result must be traceable to its causes.`);
+assert.equal(E.ROUNDS, 10);
+assert.equal(E.SDGS.length, 17);
+assert.equal(E.EVENTS.length, 40);
+assert.equal(new Set(E.EVENTS.map(e => e.id)).size, 40);
+assert.equal(E.POLICIES.length, 16);
+assert.ok(E.EVENTS.some(e => e.kind === 'favorable' && Object.values(e.effects).some(n => n < 0)));
+assert.ok(E.EVENTS.some(e => e.kind === 'adverse' && Object.values(e.effects).some(n => n > 0)));
+const a = E.newScenario(() => .1), b = E.newScenario(() => .9);
+assert.notDeepEqual(a.profile, b.profile);
+assert.notDeepEqual(a.metrics, b.metrics);
+assert.equal(a.profile.abundance, 'resource rich');
+assert.equal(b.profile.abundance, 'limited deposits');
+assert.throws(() => E.create({ mode: 'choose', chosen: ['sdg1','sdg1','sdg2','sdg3'] }), /four different/);
+assert.throws(() => E.create({ mode: 'choose', chosen: ['sdg1'] }), /four different/);
+for (const [mode, count] of [['choose',4],['random',4],['all',17],['macro',4]]) {
+  const game = E.create({ mode, chosen: ['sdg1','sdg2','sdg3','sdg4'], scenario: a });
+  assert.equal(game.objectives.length, count);
+  assert.equal(new Set(game.objectives).size, count);
+  assert.ok(game.events.length >= 2 && game.events.length <= 4);
+  assert.equal(new Set(game.events.map(e => e.year)).size, game.events.length);
+  assert.equal(new Set(game.events.map(e => e.id)).size, game.events.length);
+  assert.ok(game.events.every(e => e.year >= 2 && e.year <= 10));
+  assert.ok(game.events.some(e => E.EVENTS.find(x => x.id === e.id).kind === 'adverse'));
+  assert.ok(game.events.some(e => E.EVENTS.find(x => x.id === e.id).kind === 'favorable'));
+  assert.ok(game.objectives.every(id => Number.isFinite(game.targets[id])));
+  const advisers = E.advice(game);
+  assert.equal(advisers.length, 4);
+  assert.ok(advisers.filter(x => x.quality === 'good').length >= 2);
+  assert.ok(advisers.filter(x => x.quality === 'bad').length >= 1);
+  assert.equal(new Set(advisers.map(x => x.policyId)).size, 4);
+  assert.ok(advisers.every(x => x.highlights.length === 2));
 }
-assert.ok(invested.pending.some(item => item.title === 'Build rural roads'));
-assert.throws(() => E.advance(invested, ['roads', 'renewables']), /budget and borrowing/);
-
-const delivered = E.advance(invested, ['transfers']);
-const withoutRoads = E.advance(E.advance(start, ['renewables']), ['transfers']);
-assert.ok(delivered.metrics.jobs > withoutRoads.metrics.jobs, 'Roads create delayed jobs despite the round-two shock.');
-assert.ok(delivered.history[1].delivered.includes('Build rural roads'));
-assert.ok(delivered.metrics.poverty < invested.metrics.poverty);
-
-const afterAudit = E.advance(start, ['audit']);
-const maturedAudit = E.advance(afterAudit, ['transfers']);
-assert.ok(maturedAudit.metrics.capacity > afterAudit.metrics.capacity);
-assert.ok(maturedAudit.metrics.corruption < afterAudit.metrics.corruption);
-assert.ok(E.implementation(maturedAudit.metrics) > E.implementation(start.metrics), 'Institutional reform should improve later delivery.');
-
-let finished = E.create(['poverty', 'institutions']);
-for (let round = 1; round <= E.ROUNDS; round++) finished = E.advance(finished, ['transfers', 'audit']);
-assert.equal(finished.round, E.ROUNDS + 1);
-assert.equal(finished.history.length, E.ROUNDS);
-assert.ok(E.GOALS.filter(goal => finished.objectives.includes(goal.id)).every(goal => E.goalMet(finished.metrics, goal)));
-assert.throws(() => E.advance(finished, ['transfers']), /new game/);
-
-console.log('PASS: objectives, fiscal limits, borrowing, delayed effects, shocks, institutions, and five-round completion.');
+const start = E.create({ mode: 'choose', chosen: ['sdg1','sdg2','sdg3','sdg4'], scenario: a });
+assert.throws(() => E.advance(start, []), /one or two/);
+assert.throws(() => E.advance(start, ['roads','roads']), /different/);
+assert.throws(() => E.advance(start, ['unknown']), /listed/);
+const first = E.advance(start, ['schools']);
+assert.equal(start.year, 1);
+assert.equal(first.year, 2);
+assert.ok(first.pending.some(x => x.title === 'Expand schools'));
+const second = E.advance(first, ['transfers']);
+assert.ok(second.metrics.education > first.metrics.education);
+assert.ok(second.history[1].contributions.some(x => x.source === 'Earlier investment'));
+for (const r of second.history) for (const m of E.METRICS) {
+  assert.equal(r.contributions.reduce((n,c) => n + (c.effects[m.id] || 0), 0), r.changes[m.id], m.id);
+}
+const adverse = E.EVENTS.find(e => e.id === 'drought');
+const weak = E.eventEffects(start, adverse).effects.food;
+const strong = E.eventEffects({ ...start, metrics: { ...start.metrics, climate: 70 } }, adverse).effects.food;
+assert.ok(strong > weak, 'Climate resilience should soften the drought loss.');
+let game = start;
+for (let year = 1; year <= 10; year++) game = E.advance(game, ['transfers']);
+assert.equal(game.year, 11);
+assert.equal(game.history.length, 10);
+assert.equal(game.history.filter(r => r.event).length, game.events.length);
+assert.throws(() => E.advance(game, ['transfers']), /new game/);
+console.log('PASS: four target modes, randomized profiles, advisers, 40 events, shocks, delayed effects, accounting and 10 years.');
