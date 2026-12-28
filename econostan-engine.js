@@ -375,7 +375,7 @@
     const before = snapshot(next);
     const contributions = [];
     if (dismissal.corruptionDelta) contributions.push({
-      title: dismissal.kind === 'bad' ? 'Dismissed adviser with bad advice' : 'Dismissed adviser with good advice',
+      title: dismissal.kind === 'bad' ? 'Dismissed adviser with false reasoning' : 'Dismissed adviser with sound reasoning',
       source: 'Adviser decision', effects: apply(next, { corruption: dismissal.corruptionDelta })
     });
     if (tax.delta) contributions.push({ title: tax.description, source: 'Tax policy', effects: apply(next, tax.effects) });
@@ -421,12 +421,14 @@
     next.rateAdjustment = Math.round((nextRate - baseRate) * 10) / 10;
     const changes = Object.fromEntries(METRICS.map(metric => [metric.id, stat(next, metric.id) - (metric.id === 'debt' ? before.debt : before.metrics[metric.id])]));
     const completed = next.projects.filter(item => item.endYear === game.year).map(item => POLICIES.find(p => p.id === item.id).title);
+    const misleadingAdviser = advice(game).find(item => item.quality === 'bad');
     next.history.push({ year: game.year, policies: [...ids], allocations, ongoing: existing.map(item => item.id), completed,
       spending, newSpending, committed: plan.committed, available: plan.resources, budget: plan,
       taxChange: tax.description, taxDelta: tax.delta, tradeDecision: decision, soughtTrade: !!options.seekTrade,
       acceptedDeal: decision === 'accept' ? game.tradeOffer : null,
       bonus: dismissal.bonus, dismissedPolicyId, dismissalKind: dismissal.kind,
-      badSuggestion: advice(game).find(item => item.quality === 'bad')?.suggestion || null,
+      badSuggestion: misleadingAdviser?.suggestion || null, badAdviserName: misleadingAdviser?.name || null,
+      badCorrection: misleadingAdviser?.correction || null,
       borrowed, debtRepaid, factor: round(factor * 100), event: event?.title || '', buffer, changes, contributions, before, after: snapshot(next) });
     next.year = game.year + 1;
     next.projects = next.projects.filter(item => item.endYear >= next.year);

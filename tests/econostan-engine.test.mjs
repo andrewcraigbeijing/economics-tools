@@ -35,6 +35,8 @@ assert.deepEqual(E.dismissalOutcome(firedGood, yearTwoBad.policyId), {kind:'bad'
 const firedBad = E.advance(firedGood, [], yearTwoBad.policyId);
 assert.equal(firedBad.metrics.corruption, firedGood.metrics.corruption - 3);
 assert.equal(firedBad.history[1].bonus, 2);
+assert.equal(firedBad.history[1].badAdviserName, yearTwoBad.name);
+assert.equal(firedBad.history[1].badCorrection, yearTwoBad.correction);
 assert.throws(() => E.advance(start, ['schools','schools']), /at most once/);
 assert.throws(() => E.advance(start, ['not-a-project']), /listed/);
 const allProjects = E.POLICIES.map(policy => policy.id);

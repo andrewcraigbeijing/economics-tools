@@ -14,11 +14,11 @@ function econostanYearPage(g, ctx) {
   const newSpending = () => Object.values(ui.funding).reduce((total, amount) => total + amount, 0);
   const decisionMessage = outcome => {
     const result = outcome.kind === 'bad'
-      ? 'You fired an adviser who gave bad advice. Your budget gains ' + money(outcome.bonus) + ' and corruption risk falls by ' + E.CORRUPTION_SHIFT + ' points.'
+      ? 'You fired an adviser whose reasoning was false. Your budget gains ' + money(outcome.bonus) + ' and corruption risk falls by ' + E.CORRUPTION_SHIFT + ' points.'
       : outcome.kind === 'good'
-        ? 'You fired an adviser who gave good advice. Corruption risk rises by ' + E.CORRUPTION_SHIFT + ' points. There is no budget bonus.'
+        ? 'You fired an adviser whose reasoning was sound. Corruption risk rises by ' + E.CORRUPTION_SHIFT + ' points. There is no budget bonus.'
         : 'You kept all three advisers. There is no budget or corruption change.';
-    return result + (badAdvice ? ' The misleading recommendation was ' + badAdvice.suggestion + '. ' + badAdvice.correction : ' All three recommendations were useful this year.');
+    return result + (badAdvice ? ' ' + badAdvice.name + ' made a false claim while suggesting ' + badAdvice.suggestion + ': ' + badAdvice.correction + ' The policy may still have useful effects.' : ' All three advisers used sound reasoning this year.');
   };
   const plan = finance();
   const offerDetails = () => {
@@ -96,7 +96,7 @@ function econostanYearPage(g, ctx) {
     '<details class="panel econ-target-panel"' + (g.objectives.length <= 4 ? ' open' : '') + '><summary>Your game targets <span>' + g.objectives.length + ' targets</span></summary>' + goals(g) + '</details>' +
     progressMarkup(g) +
     '<section class="panel econ-event"><span class="tag">THIS YEAR’S EVENT</span><h2>' + (E.eventForYear(g)?.title || 'No major external event') + '</h2><p>' + (E.eventForYear(g)?.detail || 'Conditions are relatively stable this year.') + '</p></section>' +
-    '<section class="econ-advisers"><h2>Three policy advisers</h2><p class="saved">Some years all three give good advice. You may fire one adviser or keep them all. The result is shown immediately.</p><div class="econ-adviser-grid">' + adviserCards + '</div>' +
+    '<section class="econ-advisers"><h2>Three policy advisers</h2><p class="saved">Judge each adviser’s reasoning. A useful policy can still be defended with a false claim. Some years all three advisers reason well. You may fire one adviser or keep them all; the result appears immediately.</p><div class="econ-adviser-grid">' + adviserCards + '</div>' +
     '<div class="panel econ-advice-challenge"><button type="button" class="secondary" id="econ-keep-advisers"' + (ui.adviceChecked ? ' disabled' : '') + '>Keep all advisers</button>' +
     '<p id="econ-advice-result" role="status" class="saved">' + (ui.adviceChecked ? decisionMessage(dismissal()) : '') + '</p></div></section>' +
     '<section class="econ-choices"><h2>Allocate funding to new projects</h2><p class="saved">Move each slider to choose its annual funding. At $0, the project does not start. Positive funding starts it for the stated number of years; that amount becomes committed spending. Funding changes its modeled effects in proportion to the reference amount. Spending above your resources adds to public debt.</p>' + projectTabs + '</section>' +
