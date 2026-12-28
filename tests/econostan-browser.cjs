@@ -52,7 +52,7 @@ const { chromium } = require('playwright');
     await page.locator('#econ-continue').click();
     await page.getByRole('heading', {name:'Year 2 of 10'}).waitFor();
     const badAdvice = await page.evaluate(() => EconostanEngine.advice(econostanUi.game).find(adviser => adviser.quality === 'bad'));
-    if (!badAdvice || !/cost proves|automatically fix every|automatically lowers/.test(badAdvice.blurb)) throw Error('Bad advice needs a clearly flawed justification.');
+    if (!badAdvice || !/does not count as government spending|all 17 SDGs score 100|extra Spondula of debt automatically makes total debt smaller/.test(badAdvice.blurb)) throw Error('Bad advice needs a clearly flawed justification.');
     await page.locator(`.econ-fire-adviser[data-policy="${badAdvice.policyId}"]`).click();
     if (!(await page.locator('#econ-advice-result').textContent()).includes(badAdvice.correction)) throw Error('Firing bad advice should explain the faulty reasoning.');
     if (await page.locator('[name="econ-funding"][data-policy="schools"]').inputValue() !== '7') throw Error('Ongoing funding amount was not carried forward.');

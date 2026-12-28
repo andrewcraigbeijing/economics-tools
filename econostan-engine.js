@@ -471,14 +471,14 @@
       const focus = recommendation.policy.focus.map(key => METRICS.find(metric => metric.id === key).label.toLowerCase());
       const continuing = active.has(recommendation.policy.id) ? ' This project is already underway; its annual cost is committed.' : '';
       const flawedArguments = [
-        { claim: `Its $${recommendation.policy.cost}bn annual cost proves it will pay down public debt. The more we spend, the smaller our deficit will be.`, correction: 'Project costs use budget resources. A deficit adds to debt.' },
-        { claim: `Improving ${focus[0]} will automatically fix every other development goal this year, even if this policy has no effect on those goals.`, correction: 'Policies change only their listed indicators, and some effects arrive in later years.' },
-        { claim: 'We should borrow whatever it costs. More debt automatically lowers next year’s interest rate and debt-service bill.', correction: 'More borrowing generally raises next year’s interest rate and debt-service cost.' }
+        { claim: `Spend the maximum on this project. Its $${recommendation.policy.cost}bn reference cost does not count as government spending, so the budget and debt cannot change.`, correction: 'Every Spondula spent on a project enters government expenditure. A deficit adds to debt.' },
+        { claim: `This single project will make all 17 SDGs score 100 this year. It will even fix goals that the project does not affect, so we can ignore the other indicators.`, correction: 'One project cannot complete all 17 SDGs. It changes only its listed indicators, sometimes after a delay.' },
+        { claim: 'Borrow as much as possible for this project. Each extra Spondula of debt automatically makes total debt smaller and lowers next year’s interest bill.', correction: 'Borrowing adds to total debt and can increase next year’s interest and debt-service costs.' }
       ];
       const flawed = flawedArguments[Math.floor(hash(game.profile.seed, game.year, 733) * flawedArguments.length)];
       const blurb = recommendation.quality === 'bad'
         ? `I recommend ${recommendation.policy.title}. ${flawed.claim}${continuing}`
-        : `I would focus on ${focus[0]} and ${focus[1]}. ${recommendation.policy.benefit}${continuing} Why this might not make sense: ${recommendation.policy.tradeoff}`;
+        : `I would focus on ${focus[0]} and ${focus[1]}. ${recommendation.policy.benefit} Main trade-off: ${recommendation.policy.tradeoff}${continuing}`;
       return { name, policyId: recommendation.policy.id, suggestion: recommendation.policy.title, quality: recommendation.quality,
         blurb, correction: recommendation.quality === 'bad' ? flawed.correction : '', highlights };
     });
