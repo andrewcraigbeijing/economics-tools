@@ -441,11 +441,40 @@ body[data-screen="study-menu"] footer {
 .econ-final-goals { margin: 14px 0; }
 .econ-final-goals small { color: var(--green); font-weight: 700; }
 .econ-final-goals h3 { margin: 8px 0; font-size: 16px; }
+.econ-fiscal { margin: 16px 0; }
+.econ-fiscal h2, .econ-commitments h2 { margin-top: 0; }
+.econ-fiscal-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; margin: 16px 0; }
+.econ-fiscal-grid > div { display: grid; gap: 4px; padding: 13px; border: 1px solid var(--line); border-radius: 8px; background: #f7f9f5; }
+.econ-fiscal-grid small { color: var(--muted); font-size: 11px; }
+.econ-fiscal-grid strong { font: 700 19px Manrope, sans-serif; overflow-wrap: anywhere; }
+.econ-budget-result { padding: 11px 14px; border-radius: 8px; background: #eaf1df; font-weight: 700; }
+.econ-commitments { margin-bottom: 16px; }
+.econ-commitments ul { padding-left: 20px; line-height: 1.8; }
+.econ-policy-tabs { display: flex; flex-wrap: wrap; gap: 7px; margin: 14px 0; }
+.econ-policy-tabs button { width: auto; background: #eaf1df; color: var(--green); }
+.econ-policy-tabs button[aria-selected="true"] { background: var(--green); color: white; }
+.econ-policy-panel[hidden] { display: none; }
+.econ-policy-ongoing { cursor: default; }
+.econ-tax, .econ-trade { margin-bottom: 14px; }
+.econ-tax label { display: inline-grid; gap: 5px; margin: 5px 12px 8px 0; }
+.econ-tax select { min-width: 180px; }
+.econ-trade-decisions { display: grid; gap: 7px; margin: 12px 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+.econ-trade-decisions label { display: flex; gap: 8px; align-items: center; }
+.econ-trade-decisions input, #econ-seek-trade { width: auto; }
+.econ-fire-adviser { margin-top: 13px; }
+.econ-progress { margin: 16px 0; }
+.econ-progress > button { width: auto; }
+.econ-progress-scroll { overflow-x: auto; margin-top: 12px; }
+.econ-progress-scroll[hidden] { display: none; }
+.econ-progress table { min-width: 650px; border-collapse: collapse; font-size: 12px; }
+.econ-progress th, .econ-progress td { padding: 9px 12px; border: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.econ-progress td small { display: block; color: var(--muted); }
 @media (max-width: 800px) {
   .econ-intro, .econ-recap-grid, .econ-finance, .econ-policy-grid { grid-template-columns: 1fr; }
   .econ-indicators { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .econ-profile, .econ-stat-grid, .econ-sdg-grid, .econ-objective-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .econ-year-brief, .econ-adviser-grid { grid-template-columns: 1fr; }
+  .econ-fiscal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 540px) {
   .econ-goals, .econ-final-goals, .econ-indicators { grid-template-columns: 1fr; }

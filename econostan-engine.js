@@ -2,7 +2,6 @@
 (function (root) {
   'use strict';
   const ROUNDS = 10;
-  const BORROW_LIMIT = 2;
   const ADVICE_BONUS = 2;
   const CORRUPTION_SHIFT = 3;
   const METRICS = [
@@ -51,7 +50,38 @@
     { id: 'gender', title: 'Remove barriers for women and girls', cost: 3, focus: ['gender', 'education'], benefit: 'Improve equal access to study and work.', tradeoff: 'Labour gains arrive gradually.', now: { gender: 5, education: 1 }, later: [{ after: 1, effects: { jobs: 2, gdp: 35 } }] },
     { id: 'housing', title: 'Upgrade housing and public transport', cost: 4, focus: ['urban', 'infrastructure'], benefit: 'Improve settlements and mobility.', tradeoff: 'Building has an environmental footprint.', now: { urban: 5, infrastructure: 2, climate: -1 }, later: [{ after: 1, effects: { health: 1, jobs: 1 } }] },
     { id: 'circular', title: 'Support cleaner production', cost: 3, focus: ['production', 'climate'], benefit: 'Use resources more efficiently.', tradeoff: 'Firms pay adjustment costs at first.', now: { production: 5, jobs: -1 }, later: [{ after: 1, effects: { climate: 2, ocean: 2, gdp: 25 } }] },
-    { id: 'conservation', title: 'Protect forests and waterways', cost: 3, focus: ['land', 'ocean'], benefit: 'Restore habitats and downstream water.', tradeoff: 'Some land uses face restrictions.', now: { land: 4, ocean: 4, jobs: -1 }, later: [{ after: 1, effects: { food: 1, climate: 2 } }] }
+    { id: 'conservation', title: 'Protect forests and waterways', cost: 3, focus: ['land', 'ocean'], benefit: 'Restore habitats and downstream water.', tradeoff: 'Some land uses face restrictions.', now: { land: 4, ocean: 4, jobs: -1 }, later: [{ after: 1, effects: { food: 1, climate: 2 } }] },
+    { id: 'stability', title: 'Price stability programme', cost: 3, focus: ['inflation', 'gdp'], benefit: 'Reduce price pressures and uncertainty.', tradeoff: 'Tighter demand may slow employment.', now: { inflation: -2, jobs: -1 }, later: [{ after: 1, effects: { inflation: -1, gdp: 30 } }] },
+    { id: 'publicworks', title: 'National employment programme', cost: 4, focus: ['jobs', 'poverty'], benefit: 'Create paid work and household income.', tradeoff: 'Adds recurring public spending.', now: { jobs: 3, poverty: -1 }, later: [{ after: 1, effects: { gdp: 40, infrastructure: 1 } }] },
+    { id: 'tradefinance', title: 'Export finance programme', cost: 3, focus: ['trade', 'partnerships'], benefit: 'Help firms enter new export markets.', tradeoff: 'Public guarantees can support weak firms.', now: { trade: 3, partnerships: 2 }, later: [{ after: 1, effects: { jobs: 1, gdp: 40 } }] }
+  ];
+  const PROJECT_CONFIG = {
+    schools: ['micro', 3, { education: 1 }], clinics: ['micro', 2, { health: 1 }],
+    transfers: ['macro', 1], audit: ['macro', 2, { capacity: 1 }],
+    roads: ['micro', 3, { infrastructure: 1 }], renewables: ['macro', 3, { energy: 1 }],
+    microcredit: ['micro', 2, { jobs: 1 }], customs: ['global', 2, { trade: 1 }],
+    exports: ['global', 3, { trade: 1 }], tariff: ['global', 1],
+    farming: ['micro', 2, { food: 1 }], water: ['micro', 3, { water: 1 }],
+    gender: ['micro', 2, { gender: 1 }], housing: ['micro', 3, { urban: 1 }],
+    circular: ['micro', 2, { production: 1 }], conservation: ['micro', 3, { land: 1 }],
+    stability: ['macro', 2, { inflation: -1 }], publicworks: ['macro', 2, { jobs: 1 }],
+    tradefinance: ['global', 2, { trade: 1 }]
+  };
+  for (const project of POLICIES) {
+    const [category, duration, ongoing = {}] = PROJECT_CONFIG[project.id];
+    Object.assign(project, { category, duration, ongoing });
+  }
+  const TRADE_TYPES = [
+    { id: 'fta', title: 'Free trade agreement', annualCost: 1, benefits: 'Lower tariffs and wider export markets.', drawback: 'Domestic firms face stronger import competition.', effects: { trade: 2, partnerships: 1, gdp: 25, inequality: 1 } },
+    { id: 'customs', title: 'Customs union', annualCost: 2, benefits: 'Common external tariffs and simpler border trade.', drawback: 'Econostan gives up independent external tariff choices.', effects: { trade: 3, partnerships: 2, gdp: 30, inflation: 1 } },
+    { id: 'common', title: 'Common market', annualCost: 3, benefits: 'Goods, services, capital and workers move more freely.', drawback: 'Adjustment may displace some domestic workers.', effects: { trade: 3, partnerships: 3, gdp: 45, jobs: -1 } },
+    { id: 'monetary', title: 'Monetary union', annualCost: 4, benefits: 'Lower exchange costs and more stable prices.', drawback: 'Econostan loses its own monetary policy and exchange rate.', effects: { trade: 3, partnerships: 4, inflation: -2, gdp: 35, capacity: -1 } }
+  ];
+  const TRADE_GROUPS = [
+    { id: 'coast', title: 'Coastal Partners', partners: ['Arland', 'Meridia'], effects: { trade: 1 } },
+    { id: 'highland', title: 'Highland Alliance', partners: ['Beloria', 'Cordia'], effects: { food: 1 } },
+    { id: 'southern', title: 'Southern Neighbours', partners: ['Meridia', 'Cordia'], effects: { jobs: 1 } },
+    { id: 'northern', title: 'Northern Economic Forum', partners: ['Arland', 'Beloria'], effects: { partnerships: 1 } }
   ];
   // A favorable event can have a cost; an adverse one can create an opportunity.
   const EVENTS = [
@@ -145,7 +175,61 @@
     return goal.metric === 'gdp' ? round(raw / 10) * 10 : goal.metric === 'hdi' ? Math.round(raw * 1000) / 1000 : clamp(raw, goal.metric === 'inflation' ? 2 : 0);
   };
   const goalMet = (game, id) => { const goal = definition(id); return goal.direction === 'down' ? stat(game, goal.metric) <= game.targets[id] : stat(game, goal.metric) >= game.targets[id]; };
-  const budget = game => Math.max(5, 9 + game.revenueBonus + (game.metrics.capacity >= 65 ? 1 : 0) - Math.ceil(game.debt / 15));
+  function rawInterestRate(game) {
+    const ratio = developmentStats(game).debtToGdp;
+    return Math.round(clamp(3.5 + game.debt * .15 + ratio / 110 + game.metrics.corruption / 100, 3, 18) * 10) / 10;
+  }
+  const interestRate = game => Math.round(clamp(rawInterestRate(game) + (game.rateAdjustment || 0), 3, 18) * 10) / 10;
+  function creditRating(game) {
+    const ratio = developmentStats(game).debtToGdp;
+    const score = 100 - ratio * .42 - game.metrics.corruption * .28 + game.metrics.capacity * .18;
+    return score >= 75 ? 'A' : score >= 61 ? 'BBB' : score >= 48 ? 'BB' : score >= 35 ? 'B' : 'CCC';
+  }
+  const interestCost = game => Math.round(game.debt * interestRate(game)) / 100;
+  const budget = game => 10 + (game.taxLevel || 0) + game.revenueBonus + (game.metrics.capacity >= 65 ? 1 : 0);
+  const activeProjects = game => (game.projects || []).filter(item => item.endYear >= game.year);
+  const commitments = game => activeProjects(game).reduce((sum, item) => sum + POLICIES.find(p => p.id === item.id).cost, 0) +
+    (game.agreements || []).reduce((sum, deal) => sum + deal.annualCost, 0);
+  function taxPlan(game, choice = null) {
+    if (!choice || choice.direction === 'none') return { delta: 0, effects: {}, description: 'No tax change' };
+    if (!['increase', 'decrease'].includes(choice.direction) || !['higher', 'lower', 'balanced'].includes(choice.focus)) throw new Error('Choose a valid tax change and income focus.');
+    const desired = (choice.focus === 'balanced' ? 2 : 1) * (choice.direction === 'increase' ? 1 : -1);
+    const delta = clamp((game.taxLevel || 0) + desired, -5, 5) - (game.taxLevel || 0);
+    const sign = choice.direction === 'increase' ? 1 : -1;
+    const effects = choice.focus === 'higher'
+      ? { inequality: -2 * sign, gdp: -30 * sign }
+      : choice.focus === 'lower'
+        ? { poverty: 2 * sign, jobs: -1 * sign, inflation: -1 * sign }
+        : { inequality: -1 * sign, poverty: 1 * sign, gdp: -15 * sign };
+    const focus = choice.focus === 'balanced' ? 'balanced approach' : `${choice.focus}-income focus`;
+    return { delta, effects: delta ? effects : {}, description: `${choice.direction === 'increase' ? 'Increased' : 'Decreased'} taxes · ${focus}` };
+  }
+  const hash = (seed, year, salt) => {
+    let x = (seed ^ Math.imul(year, 2654435761) ^ salt) >>> 0;
+    x ^= x << 13; x ^= x >>> 17; x ^= x << 5;
+    return (x >>> 0) / 4294967296;
+  };
+  function offerForYear(game) {
+    if (!game.tradeSearch || game.tradeOffer || game.year > ROUNDS || game.tradeSearch.startedYear >= game.year) return null;
+    if (hash(game.profile.seed, game.year, 103) >= .5) return null;
+    const type = TRADE_TYPES[Math.floor(hash(game.profile.seed, game.year, 211) * TRADE_TYPES.length)];
+    const group = TRADE_GROUPS[Math.floor(hash(game.profile.seed, game.year, 307) * TRADE_GROUPS.length)];
+    return { id: type.id + '-' + group.id, type: type.title, group: group.title, partners: [...group.partners],
+      annualCost: type.annualCost, benefits: type.benefits, drawback: type.drawback,
+      effects: Object.fromEntries([...Object.entries(type.effects), ...Object.entries(group.effects)].reduce((map, [key, value]) => map.set(key, (map.get(key) || 0) + value), new Map())) };
+  }
+  function fiscalPlan(game, options = {}) {
+    const tax = taxPlan(game, options.taxChange);
+    const dismissal = dismissalOutcome(game, options.dismissedPolicyId || null);
+    const tradeCost = options.tradeDecision === 'accept' && game.tradeOffer ? game.tradeOffer.annualCost : 0;
+    const resources = budget(game) + tax.delta + dismissal.bonus;
+    const committed = interestCost(game) + commitments(game) + tradeCost;
+    return { baseBudget: budget(game), taxChange: tax.delta, adviserBonus: dismissal.bonus,
+      resources, existingCommitments: commitments(game), newAgreementCost: tradeCost,
+      committed, leftForNew: resources - committed, interestRate: interestRate(game),
+      interestCost: interestCost(game), creditRating: creditRating(game),
+      debtToGdp: developmentStats(game).debtToGdp, debt: game.debt };
+  }
   const implementation = metrics => Math.max(.55, Math.min(1.05, .7 + metrics.capacity / 250 - metrics.corruption / 350));
 
   function newScenario(rng = Math.random) {
@@ -212,7 +296,8 @@
     const game = {
       year: 1, mode, objectives, targets: {}, profile: { ...scenario.profile },
       initial: { ...scenario.metrics, debt: scenario.debt }, metrics: { ...scenario.metrics }, debt: scenario.debt,
-      revenueBonus: 0, events: scheduleEvents(scenario.profile, rng), pending: [], history: []
+      revenueBonus: 0, taxLevel: 0, rateAdjustment: 0, projects: [], agreements: [], tradeSearch: null, tradeOffer: null,
+      events: scheduleEvents(scenario.profile, rng), pending: [], history: []
     };
     for (const id of objectives) game.targets[id] = targetFor(game, definition(id));
     return game;
@@ -222,7 +307,7 @@
     for (const [key, delta] of Object.entries(effects)) {
       if (!METRICS.some(metric => metric.id === key)) throw new Error(`Unknown indicator: ${key}`);
       const before = stat(game, key);
-      if (key === 'debt') game.debt = Math.max(0, game.debt + delta);
+      if (key === 'debt') game.debt = Math.round(Math.max(0, game.debt + delta) * 100) / 100;
       else if (key === 'gdp') game.metrics.gdp = clamp(game.metrics.gdp + delta, 600, 9000);
       else if (key === 'inflation') game.metrics.inflation = clamp(game.metrics.inflation + delta, 0, 25);
       else game.metrics[key] = clamp(game.metrics[key] + delta);
@@ -253,19 +338,27 @@
     }
     return { effects, buffer };
   }
-  function advance(game, ids, dismissedPolicyId = null) {
+  function advance(game, ids, dismissedPolicyId = null, options = {}) {
     if (!game || game.year < 1 || game.year > ROUNDS) throw new Error('Start a new game first.');
-    if (!Array.isArray(ids) || ids.length < 1 || ids.length > 2 || new Set(ids).size !== ids.length) throw new Error('Choose one or two different policies.');
+    if (!Array.isArray(ids) || ids.length > 2 || new Set(ids).size !== ids.length) throw new Error('Choose at most two new projects.');
     const policies = ids.map(id => POLICIES.find(policy => policy.id === id));
-    if (policies.some(policy => !policy)) throw new Error('Choose a listed policy.');
-    const spending = policies.reduce((total, policy) => total + policy.cost, 0);
+    if (policies.some(policy => !policy)) throw new Error('Choose a listed project.');
+    const existing = activeProjects(game);
+    if (ids.some(id => existing.some(item => item.id === id))) throw new Error('An ongoing project is already committed.');
+    const decision = options.tradeDecision || null;
+    if (game.tradeOffer && !['accept', 'reject-keep', 'reject-stop'].includes(decision)) throw new Error('Accept or reject the trade offer.');
+    if (!game.tradeOffer && decision) throw new Error('No trade offer is available.');
+    if (options.seekTrade && (game.tradeSearch || game.tradeOffer)) throw new Error('A trade search is already underway.');
+    const tax = taxPlan(game, options.taxChange);
     const dismissal = dismissalOutcome(game, dismissedPolicyId);
-    const bonus = dismissal.bonus;
-    const available = budget(game) + bonus;
-    if (spending > available + BORROW_LIMIT) throw new Error('These policies exceed the budget and borrowing limit.');
+    const plan = fiscalPlan(game, { taxChange: options.taxChange, dismissedPolicyId, tradeDecision: decision });
+    const newSpending = policies.reduce((sum, policy) => sum + policy.cost, 0);
+    const spending = plan.committed + newSpending;
     const next = {
-      ...game, metrics: { ...game.metrics }, debt: game.debt,
-      revenueBonus: policies.reduce((total, policy) => total + (policy.revenueNextRound || 0), 0),
+      ...game, metrics: { ...game.metrics }, debt: game.debt, taxLevel: (game.taxLevel || 0) + tax.delta,
+      revenueBonus: policies.reduce((sum, policy) => sum + (policy.revenueNextRound || 0), 0), rateAdjustment: 0,
+      projects: [...existing], agreements: [...game.agreements],
+      tradeSearch: game.tradeSearch ? { ...game.tradeSearch } : null, tradeOffer: null,
       pending: [...game.pending], history: [...game.history]
     };
     const before = snapshot(next);
@@ -274,13 +367,28 @@
       title: dismissal.kind === 'bad' ? 'Dismissed adviser with bad advice' : 'Dismissed adviser with good advice',
       source: 'Adviser decision', effects: apply(next, { corruption: dismissal.corruptionDelta })
     });
+    if (tax.delta) contributions.push({ title: tax.description, source: 'Tax policy', effects: apply(next, tax.effects) });
+    if (game.tradeOffer) {
+      if (decision === 'accept') {
+        next.agreements.push({ ...game.tradeOffer, effects: { ...game.tradeOffer.effects } });
+        next.tradeSearch = null;
+      } else if (decision === 'reject-stop') next.tradeSearch = null;
+    } else if (options.seekTrade) next.tradeSearch = { startedYear: game.year };
     const factor = implementation(next.metrics);
-    const borrowed = Math.max(0, spending - available);
+    const borrowed = Math.round(Math.max(0, spending - plan.resources) * 100) / 100;
+    const debtRepaid = Math.round(Math.min(next.debt, Math.max(0, plan.resources - spending)) * 100) / 100;
     if (borrowed) contributions.push({ title: 'New borrowing', source: 'Budget', effects: apply(next, { debt: borrowed }) });
-    for (const policy of policies) {
-      contributions.push({ title: policy.title, source: 'Chosen this year', effects: apply(next, scaled(policy.now, policy.reform ? 1 : factor)) });
-      for (const delayed of policy.later) next.pending.push({ due: game.year + delayed.after, title: policy.title, effects: scaled(delayed.effects, policy.reform ? 1 : factor) });
+    if (debtRepaid) contributions.push({ title: 'Debt repaid from surplus', source: 'Budget', effects: apply(next, { debt: -debtRepaid }) });
+    for (const item of existing) {
+      const project = POLICIES.find(p => p.id === item.id);
+      if (Object.keys(project.ongoing).length) contributions.push({ title: project.title, source: 'Ongoing project', effects: apply(next, scaled(project.ongoing, factor)) });
     }
+    for (const project of policies) {
+      next.projects.push({ id: project.id, startYear: game.year, endYear: game.year + project.duration - 1 });
+      contributions.push({ title: project.title, source: 'New project', effects: apply(next, scaled(project.now, project.reform ? 1 : factor)) });
+      for (const delayed of project.later) next.pending.push({ due: game.year + delayed.after, title: project.title, effects: scaled(delayed.effects, project.reform ? 1 : factor) });
+    }
+    for (const deal of next.agreements) contributions.push({ title: deal.type + ' · ' + deal.group, source: 'Trade agreement', effects: apply(next, deal.effects) });
     next.pending = next.pending.filter(item => {
       if (item.due !== game.year) return true;
       contributions.push({ title: item.title, source: 'Earlier investment', effects: apply(next, item.effects) });
@@ -293,9 +401,24 @@
       buffer = outcome.buffer;
       contributions.push({ title: event.title, source: 'Random event', effects: apply(next, outcome.effects) });
     }
+    const baseRate = rawInterestRate(next);
+    const priorRate = interestRate(game);
+    const rateFloor = borrowed ? priorRate + .1 : 3;
+    const rateCeiling = debtRepaid ? priorRate - .1 : 18;
+    const nextRate = clamp(baseRate, rateFloor, rateCeiling);
+    next.rateAdjustment = Math.round((nextRate - baseRate) * 10) / 10;
     const changes = Object.fromEntries(METRICS.map(metric => [metric.id, stat(next, metric.id) - (metric.id === 'debt' ? before.debt : before.metrics[metric.id])]));
-    next.history.push({ year: game.year, policies: [...ids], spending, available, bonus, dismissedPolicyId, dismissalKind: dismissal.kind, badSuggestion: advice(game).find(item => item.quality === 'bad')?.suggestion || null, borrowed, factor: round(factor * 100), event: event?.title || '', buffer, changes, contributions, before });
+    const completed = next.projects.filter(item => item.endYear === game.year).map(item => POLICIES.find(p => p.id === item.id).title);
+    next.history.push({ year: game.year, policies: [...ids], ongoing: existing.map(item => item.id), completed,
+      spending, newSpending, committed: plan.committed, available: plan.resources, budget: plan,
+      taxChange: tax.description, taxDelta: tax.delta, tradeDecision: decision, soughtTrade: !!options.seekTrade,
+      acceptedDeal: decision === 'accept' ? game.tradeOffer : null,
+      bonus: dismissal.bonus, dismissedPolicyId, dismissalKind: dismissal.kind,
+      badSuggestion: advice(game).find(item => item.quality === 'bad')?.suggestion || null,
+      borrowed, debtRepaid, factor: round(factor * 100), event: event?.title || '', buffer, changes, contributions, before, after: snapshot(next) });
     next.year = game.year + 1;
+    next.projects = next.projects.filter(item => item.endYear >= next.year);
+    next.tradeOffer = offerForYear(next);
     return next;
   }
   function policyScore(game, policy) {
@@ -316,7 +439,9 @@
     return score;
   }
   function advice(game) {
-    const ranked = POLICIES.map(policy => ({ policy, score: policyScore(game, policy) })).sort((a, b) => b.score - a.score);
+    const active = new Set(activeProjects(game).map(item => item.id));
+    const ranked = POLICIES.filter(policy => !active.has(policy.id))
+      .map(policy => ({ policy, score: policyScore(game, policy) })).sort((a, b) => b.score - a.score);
     const allGood = (game.profile.seed + game.year) % 3 === 0;
     const recommendations = [
       { ...ranked[0], quality: 'good' }, { ...ranked[1], quality: 'good' },
@@ -350,6 +475,17 @@
       partnerShare: clamp(round(game.profile.dependence - (game.metrics.trade - game.initial.trade) * .7), 12, 85),
       resourceShare: clamp(round((game.profile.abundance === 'resource rich' ? 65 : 39) - (game.metrics.trade - game.initial.trade) * .7), 10, 85) };
   }
-  root.EconostanEngine = { ROUNDS, BORROW_LIMIT, ADVICE_BONUS, CORRUPTION_SHIFT, METRICS, SDGS, MACRO_GOALS, POLICIES, EVENTS, newScenario, create, advance, budget, implementation, institutions, stat, goalMet, definition, eventForYear, eventEffects, advice, dismissalOutcome, tradeStats, developmentStats, sdgScore, hdi, unemployment };
+  function goalProgress(game) {
+    const initial = { metrics: game.initial, debt: game.initial.debt };
+    const value = (snapshot, goal) => goal.sdg ? sdgScore(snapshot, goal) : stat(snapshot, goal.metric);
+    return game.objectives.map(id => {
+      const goal = definition(id);
+      const start = value(initial, goal);
+      const years = game.history.map(item => ({ year: item.year, value: value(item.after, goal), change: Math.round((value(item.after, goal) - start) * 1000) / 1000 }));
+      return { id, title: goal.title, sdg: goal.sdg || null, metric: goal.metric, direction: goal.sdg ? 'up' : goal.direction,
+        start, years, current: years.at(-1)?.value ?? start, target: goal.sdg ? (goal.direction === 'down' ? 100 - game.targets[id] : game.targets[id]) : game.targets[id] };
+    });
+  }
+  root.EconostanEngine = { ROUNDS, ADVICE_BONUS, CORRUPTION_SHIFT, METRICS, SDGS, MACRO_GOALS, POLICIES, EVENTS, TRADE_TYPES, TRADE_GROUPS, newScenario, create, advance, budget, commitments, activeProjects, fiscalPlan, taxPlan, interestRate, creditRating, offerForYear, goalProgress, implementation, institutions, stat, goalMet, definition, eventForYear, eventEffects, advice, dismissalOutcome, tradeStats, developmentStats, sdgScore, hdi, unemployment };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.EconostanEngine;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

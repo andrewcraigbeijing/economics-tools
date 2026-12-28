@@ -1,19 +1,44 @@
 /* Fictional local teaching game. No choices are sent to a service. */
-const econostanUi = { game: null, scenario: null, selected: new Set(), recap: false, adviceGuess: null, adviceChecked: false };
+const econostanUi = {
+  game: null, scenario: null, selected: new Set(), recap: false,
+  adviceGuess: null, adviceChecked: false, policyTab: 'micro',
+  taxDirection: 'none', taxFocus: 'balanced', tradeDecision: null, seekTrade: false, progressOpen: false
+};
 function econostanPage() {
   const E = EconostanEngine, ui = econostanUi;
   const byPolicy = id => E.POLICIES.find(p => p.id === id);
   const byMetric = id => E.METRICS.find(m => m.id === id);
-  const fmt = (id, n) => id === 'gdp' ? '$' + Math.round(n).toLocaleString() : id === 'debt' ? (n < 0 ? '-$' + Math.abs(n) : '$' + n) + 'bn' : id === 'hdi' ? Number(n).toFixed(3) : n + (byMetric(id)?.unit || (id === 'unemployment' ? '%' : '/100'));
+  const fmt = (id, n) => id === 'gdp' ? '$' + Math.round(n).toLocaleString() : id === 'debt' ? (n < 0 ? '-$' : '$') + Number(Math.abs(n).toFixed(2)).toLocaleString() + 'bn' : id === 'hdi' ? Number(n).toFixed(3) : n + (byMetric(id)?.unit || (id === 'unemployment' ? '%' : '/100'));
   const money = n => fmt('debt', n), signed = n => (n > 0 ? '+' : '') + n;
   const label = g => g.sdg ? 'SDG ' + g.sdg : 'MACRO';
   const scoreTarget = (g, goal) => goal.direction === 'down' ? 100 - g.targets[goal.id] : g.targets[goal.id];
   const measure = (name, value, unit, note) => '<article class="econ-stat"><small>' + name + '</small><strong>' + value + unit + '</strong><span>' + note + '</span></article>';
   function shell(title, description, body) {
     app.innerHTML = '<div class="econostan"><a class="entry-link" href="#play">← Play</a><div class="page-top"><div class="eyebrow">DEVELOPMENT ECONOMICS · POLICY GAME</div><h1>' + title + '</h1><p>' + description + '</p></div>' + body + '</div>';
+    const progressButton = app.querySelector('#econ-progress-toggle');
+    if (progressButton) progressButton.onclick = () => {
+      ui.progressOpen = !ui.progressOpen;
+      progressButton.setAttribute('aria-expanded', String(ui.progressOpen));
+      app.querySelector('#econ-progress-table').hidden = !ui.progressOpen;
+    };
     app.querySelector('h1').setAttribute('tabindex', '-1');
     app.querySelector('h1').focus({ preventScroll: true });
     window.scrollTo(0, 0);
+  }
+  function progressMarkup(game) {
+    const rows = E.goalProgress(game);
+    const value = (row, n) => row.sdg ? n + '/100' : fmt(row.metric, n);
+    const delta = (row, n) => row.metric === 'hdi' && !row.sdg ? (n > 0 ? '+' : '') + n.toFixed(3)
+      : row.metric === 'gdp' && !row.sdg ? (n > 0 ? '+' : '-') + fmt('gdp', Math.abs(n))
+        : (n > 0 ? '+' : '') + n + (row.sdg ? '' : byMetric(row.metric)?.unit || '%');
+    return '<section class="panel econ-progress"><button type="button" id="econ-progress-toggle" aria-expanded="' + ui.progressOpen + '" aria-controls="econ-progress-table">Review progress toward goals</button>' +
+      '<div id="econ-progress-table" class="econ-progress-scroll"' + (ui.progressOpen ? '' : ' hidden') + '><table><thead><tr><th scope="col">Targeted goal</th><th scope="col">Start</th>' +
+      game.history.map(item => '<th scope="col">Year ' + item.year + '</th>').join('') +
+      '<th scope="col">Current</th><th scope="col">Target</th></tr></thead><tbody>' +
+      rows.map(row => '<tr><th scope="row">' + (row.sdg ? 'SDG ' + row.sdg + ' · ' : '') + row.title + '</th><td>' + value(row,row.start) + '</td>' +
+        row.years.map(item => '<td>' + value(row,item.value) + '<small>' + delta(row,item.change) + ' from start</small></td>').join('') +
+        '<td><strong>' + value(row,row.current) + '</strong></td><td>' + (row.direction === 'down' ? '≤ ' : '≥ ') + value(row,row.target) + '</td></tr>').join('') +
+      '</tbody></table><p class="saved">SDGs use the game index; macro goals show their simulated units. Changes compare each year with the starting value.</p></div></section>';
   }
   function profile(s) {
     const p = s.profile;
@@ -57,7 +82,7 @@ function econostanPage() {
         statsCard('Inflation', 'inflation', g.metrics.inflation) +
         statsCard('Public debt', 'debt', g.debt) +
         measure('Public debt / GDP', d.debtToGdp, '%', 'Public debt divided by annual GDP') +
-        statsCard('Annual policy budget', 'debt', E.budget(g), 'Spondula billion') + '</div>') +
+        statsCard('Annual government revenue', 'debt', E.budget(g), 'Before debt servicing · Spondula billion') + '</div>') +
       tab('Trade statistics', 'Exports, imports, dependence', '<div class="econ-stat-grid">' +
         statsCard('Exports', 'debt', t.exports, 'Spondula billion · illustrative') +
         statsCard('Imports', 'debt', t.imports, 'Spondula billion · illustrative') +
@@ -108,81 +133,25 @@ function econostanPage() {
     app.querySelector('#econ-reroll').onclick = () => { ui.scenario = E.newScenario(); intro(); };
     start.onclick = () => {
       ui.game = E.create({ mode: mode(), chosen: checks.filter(c => c.checked).map(c => c.value), scenario: ui.scenario });
-      ui.selected.clear(); ui.recap = false; ui.adviceGuess = null; ui.adviceChecked = false; render();
+      ui.selected.clear(); ui.recap = false; ui.adviceGuess = null; ui.adviceChecked = false;
+      ui.taxDirection = 'none'; ui.taxFocus = 'balanced'; ui.tradeDecision = null; ui.seekTrade = false; ui.progressOpen = false; ui.policyTab = 'micro'; render();
     };
   }
   function year(g) {
-    const baseAvailable = E.budget(g), event = E.eventForYear(g);
-    const dismissal = () => E.dismissalOutcome(g, ui.adviceChecked ? ui.adviceGuess : null);
-    const available = () => baseAvailable + dismissal().bonus;
-    const advisers = E.advice(g);
-    const badAdvice = advisers.find(a => a.quality === 'bad');
-    const decisionMessage = outcome => {
-      const text = outcome.kind === 'bad'
-        ? 'You dismissed bad advice. You earned ' + money(outcome.bonus) + ', and corruption risk fell by ' + E.CORRUPTION_SHIFT + ' points.'
-        : outcome.kind === 'good'
-          ? 'You dismissed useful advice. Corruption risk rose by ' + E.CORRUPTION_SHIFT + ' points. No budget bonus.'
-          : 'You kept all three advisers. No bonus or corruption change.';
-      return text + (badAdvice ? ' The bad recommendation was ' + badAdvice.suggestion + '.' : ' All three recommendations were useful this year.');
-    };
-    const projectedCorruption = g.metrics.corruption + dismissal().corruptionDelta;
-    shell('Year ' + g.year + ' of ' + E.ROUNDS, 'Review the advisers, decide whether to dismiss one, then choose one or two policies.',
-      '<section class="panel econ-year-brief"><div><span class="tag">YOUR TARGETS</span><h2>' + (g.mode === 'all' ? 'All 17 SDGs' : g.mode === 'macro' ? 'Macroeconomic targets' : 'Four SDGs') + '</h2><p>One round equals one year.</p></div><div><span class="tag">ANNUAL BUDGET</span><h2 id="econ-budget">' + money(available()) + '</h2><p>Debt ' + money(g.debt) + ' · Borrow up to ' + money(E.BORROW_LIMIT) + '</p></div><div><span class="tag">DELIVERY</span><h2 id="econ-delivery">' + Math.round(E.implementation({ ...g.metrics, corruption: projectedCorruption }) * 100) + '%</h2><p>Corruption risk <span id="econ-corruption">' + projectedCorruption + '/100' + (ui.adviceChecked && dismissal().corruptionDelta ? ' after this decision' : '') + '</span> · capacity and corruption influence policy results.</p></div></section>' +
-      '<details class="panel econ-target-panel"' + (g.objectives.length <= 4 ? ' open' : '') + '><summary>Your game targets <span>' + g.objectives.length + ' targets</span></summary>' + goals(g) + '</details>' +
-      '<section class="panel econ-event"><span class="tag">THIS YEAR’S EVENT</span><h2>' + (event?.title || 'No major external event') + '</h2><p>' + (event?.detail || 'Conditions are relatively stable this year.') + '</p></section>' +
-      '<section class="econ-advisers"><h2>Advice at the start of the year</h2><p class="saved">Three advisers each suggest a policy and explain its trade-off. Some years all three give useful advice. You may dismiss one adviser or keep them all.</p><div class="econ-adviser-grid">' +
-      advisers.map(a => '<article class="panel econ-adviser"><h3>' + a.name + '</h3><div class="econ-highlights">' + a.highlights.map(h => {
-        const id = E.METRICS.find(m => m.label === h.label).id;
-        return '<div><small>' + h.label + '</small><strong>' + fmt(id, h.value) + '</strong><span>' + (h.change ? signed(h.change) + ' since last year' : 'Current level') + '</span></div>';
-      }).join('') + '</div><p><strong>Suggested policy:</strong> ' + a.suggestion + '</p><p class="econ-adviser-blurb">“' + a.blurb + '”</p><label class="econ-advice-choice"><input type="radio" name="econ-advice" value="' + a.policyId + '"' + (ui.adviceChecked && ui.adviceGuess === a.policyId ? ' checked' : '') + (ui.adviceChecked ? ' disabled' : '') + '> Dismiss this adviser</label></article>').join('') + '</div><div class="panel econ-advice-challenge"><strong>Adviser decision</strong><p>Dismiss bad advice to earn ' + money(E.ADVICE_BONUS) + ' and lower corruption risk by ' + E.CORRUPTION_SHIFT + ' points. Dismissing good advice raises corruption risk by ' + E.CORRUPTION_SHIFT + ' points. You can keep everyone.</p><button type="button" id="econ-dismiss-adviser"' + (ui.adviceChecked ? ' disabled' : '') + '>Dismiss selected adviser</button> <button type="button" class="secondary" id="econ-keep-advisers"' + (ui.adviceChecked ? ' disabled' : '') + '>Keep all advisers</button><p id="econ-advice-result" role="status" class="saved">' + (ui.adviceChecked ? decisionMessage(dismissal()) : '') + '</p></div></section>' +
-      '<section class="econ-choices"><h2>Choose policies</h2><div class="econ-policy-grid">' + E.POLICIES.map(p => '<label class="econ-policy"><span class="econ-policy-title"><input type="checkbox" name="econ-policy" value="' + p.id + '"' + (ui.selected.has(p.id) ? ' checked' : '') + '><strong>' + p.title + '</strong><span class="econ-cost">' + money(p.cost) + '</span></span><span>' + p.benefit + '</span><small>Trade-off: ' + p.tradeoff + '</small></label>').join('') + '</div></section>' +
-      '<section class="panel econ-action"><strong id="econ-choice-summary"></strong><p id="econ-choice-status" class="saved" role="status"></p><button id="econ-implement">Implement policies</button><p class="saved">Unspent budget expires each year. Some effects arrive later.</p></section>' + dashboards(g));
-    const checks = [...app.querySelectorAll('[name="econ-policy"]')], status = app.querySelector('#econ-choice-status'), summary = app.querySelector('#econ-choice-summary'), button = app.querySelector('#econ-implement');
-    function update() {
-      const cost = [...ui.selected].reduce((n,id) => n + byPolicy(id).cost, 0), borrowed = Math.max(0, cost - available());
-      summary.textContent = ui.selected.size + ' of 2 policies · ' + money(cost) + ' spent' + (borrowed ? ' · ' + money(borrowed) + ' borrowed' : '');
-      button.disabled = !ui.selected.size;
-    }
-    checks.forEach(c => c.onchange = () => {
-      const selected = checks.filter(x => x.checked), cost = selected.reduce((n,x) => n + byPolicy(x.value).cost, 0);
-      if (selected.length > 2 || cost > available() + E.BORROW_LIMIT) { c.checked = false; status.textContent = selected.length > 2 ? 'Choose at most two policies.' : 'The limit including borrowing is ' + money(available() + E.BORROW_LIMIT) + '.'; }
-      else status.textContent = '';
-      ui.selected = new Set(checks.filter(x => x.checked).map(x => x.value)); update();
-    });
-    function settleAdvisers(policyId) {
-      if (ui.adviceChecked) return;
-      ui.adviceGuess = policyId; ui.adviceChecked = true;
-      const outcome = dismissal();
-      app.querySelector('#econ-advice-result').textContent = decisionMessage(outcome);
-      app.querySelectorAll('[name="econ-advice"]').forEach(radio => radio.disabled = true);
-      app.querySelector('#econ-dismiss-adviser').disabled = true;
-      app.querySelector('#econ-keep-advisers').disabled = true;
-      app.querySelector('#econ-budget').textContent = money(available());
-      app.querySelector('#econ-corruption').textContent = (g.metrics.corruption + outcome.corruptionDelta) + '/100 after this decision';
-      app.querySelector('#econ-delivery').textContent = Math.round(E.implementation({ ...g.metrics, corruption: g.metrics.corruption + outcome.corruptionDelta }) * 100) + '%';
-      update();
-    }
-    app.querySelector('#econ-dismiss-adviser').onclick = () => {
-      const choice = app.querySelector('[name="econ-advice"]:checked');
-      if (!choice) { app.querySelector('#econ-advice-result').textContent = 'Select an adviser to dismiss, or keep them all.'; return; }
-      settleAdvisers(choice.value);
-    };
-    app.querySelector('#econ-keep-advisers').onclick = () => settleAdvisers(null);
-    button.onclick = () => { try { ui.game = E.advance(g, [...ui.selected], ui.adviceChecked ? ui.adviceGuess : null); ui.selected.clear(); ui.recap = true; render(); } catch (error) { status.textContent = error.message; } };
-    update();
+    econostanYearPage(g, { E, ui, app, shell, fmt, money, byPolicy, goals, dashboards, progressMarkup, render });
   }
   function recap(g) {
     const r = g.history.at(-1), changed = E.METRICS.filter(m => r.changes[m.id]);
     shell('Year ' + r.year + ' results', 'Review what changed before making next year’s decisions.',
-      '<div class="econ-recap-grid"><section class="panel"><span class="tag">YOUR DECISIONS</span><h2>' + r.policies.map(id => byPolicy(id).title).join(' + ') + '</h2><p>Spent ' + money(r.spending) + ' of ' + money(r.available) + (r.bonus ? ' (includes ' + money(r.bonus) + ' adviser bonus)' : '') + (r.borrowed ? '; borrowed ' + money(r.borrowed) : '') + '. Helpful effects were delivered at ' + r.factor + '% effectiveness.</p><p><strong>Adviser decision:</strong> ' + (r.dismissalKind === 'bad' ? 'Bad advice dismissed · ' + money(r.bonus) + ' awarded and corruption fell.' : r.dismissalKind === 'good' ? 'Good advice dismissed · corruption rose.' : 'All advisers kept · no effect.') + (r.badSuggestion ? ' Bad advice came from ' + r.badSuggestion + '.' : ' All three gave useful advice.') + '</p><p><strong>Event:</strong> ' + (r.event || 'No major external event') + (r.buffer ? ' · ' + r.buffer : '') + '</p></section>' +
+      '<div class="econ-recap-grid"><section class="panel"><span class="tag">YOUR DECISIONS</span><h2>' + (r.policies.length ? r.policies.map(id => byPolicy(id).title).join(' + ') : 'No new projects') + '</h2><p>Annual resources ' + money(r.available) + ' · committed spending including debt service ' + money(r.committed) + ' · new projects ' + money(r.newSpending) + '. ' + (r.borrowed ? 'Deficit ' + money(r.borrowed) + ' added to debt.' : 'Surplus repaid ' + money(r.debtRepaid) + ' of debt.') + ' Debt now ' + money(g.debt) + '. Helpful effects were delivered at ' + r.factor + '% effectiveness.</p><p><strong>Tax policy:</strong> ' + r.taxChange + '.</p><p><strong>Trade:</strong> ' + (r.acceptedDeal ? 'Accepted ' + r.acceptedDeal.type + ' with ' + r.acceptedDeal.group : r.tradeDecision === 'reject-keep' ? 'Rejected offer and kept searching' : r.tradeDecision === 'reject-stop' ? 'Rejected offer and stopped searching' : r.soughtTrade ? 'Started a free agreement search' : 'No new trade decision') + '.</p>' + (r.completed.length ? '<p><strong>Completed:</strong> ' + r.completed.join(', ') + '.</p>' : '') + '<p><strong>Adviser decision:</strong> ' + (r.dismissalKind === 'bad' ? 'Bad advice dismissed · ' + money(r.bonus) + ' awarded and corruption fell.' : r.dismissalKind === 'good' ? 'Good advice dismissed · corruption rose.' : 'All advisers kept · no effect.') + (r.badSuggestion ? ' Bad advice came from ' + r.badSuggestion + '.' : ' All three gave useful advice.') + '</p><p><strong>Event:</strong> ' + (r.event || 'No major external event') + (r.buffer ? ' · ' + r.buffer : '') + '</p></section>' +
       '<section class="panel"><span class="tag">INDICATOR CHANGES</span><div class="econ-deltas">' + (changed.length ? changed.map(m => {
         const d = r.changes[m.id], favorable = m.lowerIsBetter ? d < 0 : d > 0;
         const value = m.id === 'gdp' || m.id === 'debt' ? (d > 0 ? '+' : '-') + fmt(m.id, Math.abs(d)) : signed(d) + m.unit;
         return '<div><span>' + m.label + '</span><strong class="' + (favorable ? 'econ-good' : 'econ-bad') + '">' + value + '</strong></div>';
       }).join('') : '<p>No indicator changed.</p>') + '</div></section></div>' +
       '<details class="panel econ-trace"><summary>See what caused each change</summary><ul>' + r.contributions.filter(c => Object.keys(c.effects).length).map(c => '<li><strong>' + c.title + '</strong> <span class="saved">(' + c.source + ')</span>: ' + Object.entries(c.effects).map(([id,n]) => byMetric(id).label + ' ' + signed(n)).join(' · ') + '</li>').join('') + '</ul></details>' +
-      '<div class="controls"><button id="econ-continue">' + (g.year > E.ROUNDS ? 'See final report' : 'Continue to year ' + g.year) + '</button></div>');
-    app.querySelector('#econ-continue').onclick = () => { ui.recap = false; ui.adviceGuess = null; ui.adviceChecked = false; render(); };
+      progressMarkup(g) + '<div class="controls"><button id="econ-continue">' + (g.year > E.ROUNDS ? 'See final report' : 'Continue to year ' + g.year) + '</button></div>');
+    app.querySelector('#econ-continue').onclick = () => { ui.recap = false; ui.adviceGuess = null; ui.adviceChecked = false; ui.taxDirection = 'none'; ui.taxFocus = 'balanced'; ui.tradeDecision = null; ui.seekTrade = false; ui.selected.clear(); render(); };
   }
   function finish(g) {
     const achieved = g.objectives.filter(id => E.goalMet(g,id)).length;
@@ -191,8 +160,8 @@ function econostanPage() {
         const goal = E.definition(id), start = E.stat({ metrics: g.initial, debt: g.initial.debt }, goal.metric);
         return '<article><small>' + label(goal) + ' · ' + (E.goalMet(g,id) ? 'Reached' : 'Not yet reached') + '</small><h3>' + goal.title + '</h3><strong>' + (goal.sdg ? 'Game index ' + E.sdgScore({ metrics: g.initial, debt: g.initial.debt }, goal) + '/100 → ' + E.sdgScore(g, goal) + '/100' : fmt(goal.metric,start) + ' → ' + fmt(goal.metric,E.stat(g,goal.metric))) + '</strong><p>Aim ' + (goal.sdg ? '≥ ' + scoreTarget(g, goal) + '/100' : (goal.direction === 'down' ? '≤' : '≥') + ' ' + fmt(goal.metric,g.targets[id])) + '</p></article>';
       }).join('') + '</div><p>Final public debt: ' + money(g.debt) + ' · Started at ' + money(g.initial.debt) + '.</p>' + (g.pending.length ? '<p class="saved">Some policy effects are due after year 10 and are not counted above.</p>' : '') + '</section>' +
-      dashboards(g) + '<section class="panel"><h2>Your 10-year record</h2><ol class="econ-timeline">' + g.history.map(r => '<li><strong>Year ' + r.year + ':</strong> ' + r.policies.map(id => byPolicy(id).title).join(' + ') + ' · ' + (r.event || 'No major event') + (r.borrowed ? ' · borrowed ' + money(r.borrowed) : '') + '</li>').join('') + '</ol><h3>Evaluate your strategy</h3><ol class="steps"><li>Which advice was helpful, and which was misleading?</li><li>Which policy had a delayed benefit or hidden cost?</li><li>How did debt, institutions, trade and events affect your choices?</li></ol><p class="saved">All outcomes are illustrative. This is a teaching game, not an economic forecast.</p><button id="econ-restart">Play again with a new country</button></section>');
-    app.querySelector('#econ-restart').onclick = () => { ui.game = null; ui.scenario = null; ui.recap = false; ui.adviceGuess = null; ui.adviceChecked = false; ui.selected.clear(); render(); };
+      progressMarkup(g) + dashboards(g) + '<section class="panel"><h2>Your 10-year record</h2><ol class="econ-timeline">' + g.history.map(r => '<li><strong>Year ' + r.year + ':</strong> ' + (r.policies.length ? r.policies.map(id => byPolicy(id).title).join(' + ') : 'No new projects') + ' · ' + (r.event || 'No major event') + (r.borrowed ? ' · borrowed ' + money(r.borrowed) : ' · repaid ' + money(r.debtRepaid)) + '</li>').join('') + '</ol><h3>Evaluate your strategy</h3><ol class="steps"><li>Which advice was helpful, and which was misleading?</li><li>Which policy had a delayed benefit or hidden cost?</li><li>How did debt, institutions, trade and events affect your choices?</li></ol><p class="saved">All outcomes are illustrative. This is a teaching game, not an economic forecast.</p><button id="econ-restart">Play again with a new country</button></section>');
+    app.querySelector('#econ-restart').onclick = () => { ui.game = null; ui.scenario = null; ui.recap = false; ui.adviceGuess = null; ui.adviceChecked = false; ui.taxDirection = 'none'; ui.taxFocus = 'balanced'; ui.tradeDecision = null; ui.seekTrade = false; ui.progressOpen = false; ui.policyTab = 'micro'; ui.selected.clear(); render(); };
   }
   function render() { if (!ui.game) intro(); else if (ui.recap) recap(ui.game); else if (ui.game.year > E.ROUNDS) finish(ui.game); else year(ui.game); }
   render();
