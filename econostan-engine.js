@@ -3,6 +3,7 @@
   'use strict';
   const ROUNDS = 10;
   const BORROW_LIMIT = 2;
+  const ADVICE_BONUS = 2;
   const METRICS = [
     ['poverty', 'Poverty rate', '%', true], ['food', 'Food security', '/100'],
     ['health', 'Health access', '/100'], ['education', 'Education access', '/100'],
@@ -105,6 +106,30 @@
   const institutions = metrics => round((metrics.capacity + 100 - metrics.corruption) / 2);
   const hdi = game => Math.round(((game.metrics.health + game.metrics.education + clamp((game.metrics.gdp - 500) / 50)) / 300) * 1000) / 1000;
   const unemployment = game => clamp(round(25 - game.metrics.jobs / 4), 2, 35);
+  // Standard development measures with simulated values for fictional Econostan.
+  function developmentStats(game) {
+    const m = game.metrics;
+    const gdpBn = Math.round(m.gdp * game.profile.population / 100) / 10;
+    return {
+      gdpBn, debtToGdp: round(game.debt / gdpBn * 100),
+      lifeExpectancy: Math.round((52 + m.health * .27) * 10) / 10,
+      underFiveMortality: round(clamp(140 - m.health * 1.65, 5, 140)),
+      adultLiteracy: round(clamp(35 + m.education * .65)),
+      secondaryEnrolment: round(clamp(m.education * 1.1)),
+      undernourishment: round(clamp(65 - m.food * .8)),
+      drinkingWater: round(clamp(m.water * 1.05)),
+      sanitation: round(clamp(m.water * .85)),
+      electricity: round(clamp(m.energy * 1.15)),
+      gini: round(clamp(20 + m.inequality * .4)),
+      internet: round(clamp(m.infrastructure * .9)),
+      femaleWorkGap: round(clamp(40 - m.gender * .45)),
+      forestCover: round(clamp(10 + m.land * .33))
+    };
+  }
+  const sdgScore = (game, goal) => {
+    const value = stat(game, goal.metric);
+    return clamp(round(goal.direction === 'down' ? 100 - value : value));
+  };
   function stat(game, key) {
     if (key === 'institutions') return institutions(game.metrics);
     if (key === 'hdi') return hdi(game);
@@ -227,13 +252,14 @@
     }
     return { effects, buffer };
   }
-  function advance(game, ids) {
+  function advance(game, ids, adviceGuess = null) {
     if (!game || game.year < 1 || game.year > ROUNDS) throw new Error('Start a new game first.');
     if (!Array.isArray(ids) || ids.length < 1 || ids.length > 2 || new Set(ids).size !== ids.length) throw new Error('Choose one or two different policies.');
     const policies = ids.map(id => POLICIES.find(policy => policy.id === id));
     if (policies.some(policy => !policy)) throw new Error('Choose a listed policy.');
     const spending = policies.reduce((total, policy) => total + policy.cost, 0);
-    const available = budget(game);
+    const bonus = adviceBonus(game, adviceGuess);
+    const available = budget(game) + bonus;
     if (spending > available + BORROW_LIMIT) throw new Error('These policies exceed the budget and borrowing limit.');
     const next = {
       ...game, metrics: { ...game.metrics }, debt: game.debt,
@@ -262,7 +288,7 @@
       contributions.push({ title: event.title, source: 'Random event', effects: apply(next, outcome.effects) });
     }
     const changes = Object.fromEntries(METRICS.map(metric => [metric.id, stat(next, metric.id) - (metric.id === 'debt' ? before.debt : before.metrics[metric.id])]));
-    next.history.push({ year: game.year, policies: [...ids], spending, available, borrowed, factor: round(factor * 100), event: event?.title || '', buffer, changes, contributions, before });
+    next.history.push({ year: game.year, policies: [...ids], spending, available, bonus, adviceGuess, weakestSuggestion: advice(game).find(item => item.weakest).suggestion, borrowed, factor: round(factor * 100), event: event?.title || '', buffer, changes, contributions, before });
     next.year = game.year + 1;
     return next;
   }
@@ -300,9 +326,12 @@
         const previous = game.history.at(-1);
         return { label: meta.label, value: stat(game, key), unit: meta.unit, change: previous?.changes[key] || 0 };
       });
-      return { name, policyId: recommendation.policy.id, suggestion: recommendation.policy.title, quality: recommendation.quality, highlights };
+      const focus = recommendation.policy.focus.map(key => METRICS.find(metric => metric.id === key).label.toLowerCase());
+      const blurb = `I would focus on ${focus[0]} and ${focus[1]}. ${recommendation.policy.benefit} Why this might not make sense: ${recommendation.policy.tradeoff}`;
+      return { name, policyId: recommendation.policy.id, suggestion: recommendation.policy.title, quality: recommendation.quality, weakest: recommendation === recommendations[2], blurb, highlights };
     });
   }
+  const adviceBonus = (game, policyId) => policyId && advice(game).some(item => item.weakest && item.policyId === policyId) ? ADVICE_BONUS : 0;
   function tradeStats(game) {
     const exports = Math.round((1.1 + game.metrics.trade / 32 + (game.profile.abundance === 'resource rich' ? .5 : 0)) * 10) / 10;
     const imports = Math.round((1.2 + game.metrics.gdp / 1900 + game.profile.foodImportDependence / 180) * 10) / 10;
@@ -310,6 +339,6 @@
       partnerShare: clamp(round(game.profile.dependence - (game.metrics.trade - game.initial.trade) * .7), 12, 85),
       resourceShare: clamp(round((game.profile.abundance === 'resource rich' ? 65 : 39) - (game.metrics.trade - game.initial.trade) * .7), 10, 85) };
   }
-  root.EconostanEngine = { ROUNDS, BORROW_LIMIT, METRICS, SDGS, MACRO_GOALS, POLICIES, EVENTS, newScenario, create, advance, budget, implementation, institutions, stat, goalMet, definition, eventForYear, eventEffects, advice, tradeStats, hdi, unemployment };
+  root.EconostanEngine = { ROUNDS, BORROW_LIMIT, ADVICE_BONUS, METRICS, SDGS, MACRO_GOALS, POLICIES, EVENTS, newScenario, create, advance, budget, implementation, institutions, stat, goalMet, definition, eventForYear, eventEffects, advice, adviceBonus, tradeStats, developmentStats, sdgScore, hdi, unemployment };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.EconostanEngine;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

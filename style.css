@@ -423,6 +423,13 @@ body[data-screen="study-menu"] footer {
 .econ-adviser-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px; }
 .econ-adviser h3 { margin: 0 0 12px; font-size: 16px; }
 .econ-adviser p { margin: 13px 0 0; font-size: 13px; }
+.econ-adviser-blurb { padding: 11px; border-left: 3px solid #b58a39; background: #f8f7f1; }
+.econ-advice-choice { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; cursor: pointer; }
+.econ-advice-choice input { width: auto; flex: none; }
+.econ-advice-challenge { margin: -8px 0 24px; }
+.econ-advice-challenge p { margin: 8px 0; }
+.econ-advice-challenge button { margin-top: 4px; }
+.econ-advice-challenge [role="status"] { min-height: 1.5em; }
 .econ-highlights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .econ-highlights div { display: grid; gap: 4px; background: #f3f5f0; border-radius: 7px; padding: 9px; }
 .econ-highlights small, .econ-highlights span { color: var(--muted); font-size: 11px; }
