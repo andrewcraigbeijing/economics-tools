@@ -16,13 +16,19 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           jq -Rs '{query: .}' supabase/migrations/202612290001_policy_dojo_usage.sql > /tmp/policy-dojo-migration.json
-          curl --fail-with-body --silent --show-error --max-time 45 \
+          status=$(curl --silent --show-error --max-time 45 \
             -X POST \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
             -H 'Content-Type: application/json' \
             --data-binary @/tmp/policy-dojo-migration.json \
             --output /tmp/policy-dojo-migration-result.json \
-            https://api.supabase.com/v1/projects/fvylqvrcgtqoqdyenjce/database/query
+            --write-out '%{http_code}' \
+            https://api.supabase.com/v1/projects/fvylqvrcgtqoqdyenjce/database/query)
+          if [ "$status" != 200 ]; then
+            message=$(jq -r '.message // .error // "Unknown migration error"' /tmp/policy-dojo-migration-result.json 2>/dev/null | head -c 300)
+            echo "::error::Supabase migration returned HTTP $status: $message"
+            exit 1
+          fi
           jq -e 'if type == "object" and has("error") then false else true end' /tmp/policy-dojo-migration-result.json > /dev/null
       - name: Deploy Policy Dojo function
         run: supabase functions deploy policy-dojo --remote=fvylqvrcgtqoqdyenjce --no-verify-jwt --yes
