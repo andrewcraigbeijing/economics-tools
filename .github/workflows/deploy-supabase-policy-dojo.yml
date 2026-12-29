@@ -40,6 +40,18 @@ jobs:
         run: supabase functions deploy policy-dojo --remote=fvylqvrcgtqoqdyenjce --no-verify-jwt --yes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      - name: Confirm unauthenticated calls are blocked
+        run: |
+          status=$(curl --silent --show-error --max-time 15 \
+            -H 'Origin: https://andrewcraigbeijing.github.io' \
+            -H 'Content-Type: application/json' \
+            --data '{"action":"generate","unit":"Micro"}' \
+            --output /tmp/policy-dojo-access.json --write-out '%{http_code}' \
+            https://fvylqvrcgtqoqdyenjce.supabase.co/functions/v1/policy-dojo)
+          if [ "$status" != 401 ]; then
+            echo "::error::Expected the access gate to return 401; received HTTP $status."
+            exit 1
+          fi
       - name: Check function readiness
         run: |
           response=$(curl --fail --silent --show-error --max-time 15 \
