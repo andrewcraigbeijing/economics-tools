@@ -1,0 +1,118 @@
+/* Warm library direction for the shared Econ Studio interface. */
+:root {
+  --ink: #232823;
+  --muted: #626960;
+  --paper: #f8f6f0;
+  --line: #cbc9be;
+  --green: #556d31;
+  --lime: #e9edda;
+}
+
+body { background: var(--paper); color: var(--ink); font: 15px/1.5 "Segoe UI", Arial, sans-serif; }
+main { max-width: 1360px; }
+h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 500; letter-spacing: -.045em; }
+h2, h3 { font-family: "Segoe UI", Arial, sans-serif; letter-spacing: -.025em; }
+p { color: var(--muted); line-height: 1.65; }
+a { color: var(--green); }
+:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+.studio-header { height: 82px; border-bottom: 1px solid var(--line); }
+.access-brand { color: var(--ink); font: 600 28px/1 Georgia, "Times New Roman", serif; letter-spacing: -.04em; }
+.access-brand img { width: 30px; height: 30px; }
+.entry-link, .access-guest-link { font-weight: 600; text-underline-offset: 4px; }
+.study-navigation a, .tool-menu summary { color: var(--ink); border-radius: 0; font-weight: 600; }
+.study-navigation a:hover, .study-navigation a[aria-current], .tool-menu summary:hover, .tool-menu[open] summary { background: none; color: var(--green); box-shadow: inset 0 -2px var(--green); }
+.tool-menu summary { border: 0; }
+#activity-links { border-radius: 2px; background: #fffdf8; box-shadow: 0 12px 28px #252b221a; }
+#activity-links a { border-radius: 0; }
+#activity-links a:hover, #activity-links a.active { background: var(--lime); }
+footer { padding-top: 16px; border-top: 1px solid var(--line); font-size: 11px; }
+
+.panel, .term, .card { background: #fffdf8; border-color: var(--line); border-radius: 2px; }
+.card { box-shadow: none; }
+.card:hover { transform: none; background: #f1f1e8; }
+.button, button { border-radius: 3px; background: #34442c; font: 700 13px "Segoe UI", Arial, sans-serif; }
+.button:hover, button:hover { filter: none; background: #4b6039; }
+.button.light, button.secondary { background: #eeeee5; color: #34442c; }
+.button.light:hover, button.secondary:hover { background: #e3e7d4; }
+input, select, textarea { background: #fffdf8; border-color: #bfc2b4; border-radius: 3px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
+.page-top { padding-top: 46px; border-bottom: 1px solid var(--line); margin-bottom: 22px; }
+.page-top h1 { font: 500 clamp(38px, 5vw, 64px)/1.08 Georgia, "Times New Roman", serif; letter-spacing: -.05em; }
+.page-top p { max-width: 710px; font-size: 16px; }
+.eyebrow, .tag, .library-kicker { color: var(--green); font: 700 11px/1.4 "Segoe UI", Arial, sans-serif; letter-spacing: .15em; text-transform: uppercase; }
+
+/* Entry screen */
+body[data-screen="landing"] main { background: var(--paper); color: var(--ink); }
+body[data-screen="landing"] .studio-header { border-color: var(--line); color: var(--muted); }
+body[data-screen="landing"] .access-brand { color: var(--ink); }
+body[data-screen="landing"] footer { color: var(--muted); border-color: var(--line); }
+.access-landing { width: min(100%, 1280px); min-height: 620px; height: auto; margin: auto; padding: clamp(35px, 6vw, 85px) clamp(20px, 5vw, 80px); grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: center; justify-items: stretch; gap: clamp(35px, 6vw, 100px); background: none; }
+.access-intro { text-align: left; }
+.access-intro h1 { margin: 30px 0 20px; color: var(--ink); font: 500 clamp(51px, 6vw, 86px)/1.04 Georgia, "Times New Roman", serif; letter-spacing: -.055em; }
+.access-intro p { max-width: 430px; margin: 0; color: var(--muted); font-size: 17px; }
+.access-options { width: 100%; display: grid; grid-template-columns: 1fr; gap: 0; border-top: 1px solid var(--line); }
+.access-option, .access-student, .access-study { display: grid; grid-template-columns: 38px minmax(0, 1fr) 24px; align-items: center; align-content: center; gap: 17px; min-height: 128px; padding: 20px 6px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); }
+.access-option:hover, .access-option:focus-visible { transform: none; box-shadow: none; background: #f0f0e6; }
+.access-option-number { align-self: start; padding-top: 9px; color: var(--green); font-size: 12px; font-weight: 700; }
+.access-option-copy { display: grid; gap: 5px; }
+.access-option-label { margin: 0; font: 500 clamp(24px, 2.4vw, 32px)/1.1 Georgia, "Times New Roman", serif; letter-spacing: -.035em; }
+.access-option-detail { margin: 0; color: var(--muted); font-size: 13px; }
+.access-arrow { position: static; color: var(--green); font-size: 23px; }
+
+/* Study home and area index */
+body[data-screen="study-menu"] #app { display: grid; place-items: center; padding: 52px 0; }
+.library-study-home { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(36px, 6vw, 100px); align-items: start; width: min(100%, 1120px); }
+.library-home-lead { padding-top: 30px; }
+.library-home-lead h1 { margin: 24px 0 17px; font-size: clamp(48px, 5vw, 74px); line-height: 1.04; }
+.library-home-lead p { max-width: 340px; font-size: 16px; }
+#app .library-study-home .study-areas { display: block; width: 100%; border-top: 1px solid var(--line); }
+#app .library-study-home .study-area { display: grid; grid-template-columns: 40px minmax(0, 1fr) 24px; place-items: initial; align-items: center; gap: 14px; min-height: 122px; padding: 18px 8px; border-bottom: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); text-align: left; font: inherit; }
+#app .library-study-home .study-area:hover, #app .library-study-home .study-area:focus-visible { transform: none; box-shadow: none; background: #f0f0e6; }
+.study-area-number { color: var(--green); font-size: 12px; font-weight: 700; }
+.study-area-copy { display: grid; gap: 4px; }
+.study-area-copy strong { font: 500 clamp(28px, 3vw, 39px)/1.05 Georgia, "Times New Roman", serif; letter-spacing: -.035em; }
+.study-area-copy small { color: var(--muted); font-size: 13px; font-weight: 400; letter-spacing: 0; }
+.study-area-arrow { color: var(--green); font-size: 23px; }
+
+body[data-screen="study-hub"] #app { display: block; padding: 0; }
+.library-area-shell { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: clamp(36px, 5vw, 76px); width: 100%; max-width: 1240px; margin: 0 auto; padding: clamp(38px, 5vw, 68px) 0 30px; }
+.library-side { border-right: 1px solid var(--line); padding: 12px 32px 12px 0; }
+.library-side-nav { display: grid; gap: 5px; margin-top: 25px; }
+.library-side-nav a { display: block; padding: 9px 0 9px 14px; border-left: 2px solid transparent; color: var(--ink); text-decoration: none; font-size: 15px; }
+.library-side-nav a:hover, .library-side-nav a[aria-current] { border-color: var(--green); color: var(--green); }
+.library-side-nav a[aria-current] { font-family: Georgia, "Times New Roman", serif; font-size: 18px; font-style: italic; }
+.library-area-main { min-width: 0; }
+.library-area-main > .entry-link { font-size: 13px; }
+.library-area-main h1 { margin: 22px 0 7px; font: 500 clamp(52px, 6vw, 76px)/1.06 Georgia, "Times New Roman", serif; letter-spacing: -.05em; }
+.library-area-main > p { margin: 0 0 38px; font-size: 17px; }
+#app .library-area-main .study-tool-grid { display: block; width: 100%; margin-top: 0; border-top: 1px solid var(--line); }
+.library-area-main .library-tool { display: grid; grid-template-columns: 44px minmax(0, 1fr) 28px; align-items: center; gap: 18px; min-height: 137px; padding: 24px 6px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; }
+.library-area-main .library-tool:hover, .library-area-main .library-tool:focus-visible { transform: none; background: #f0f0e6; }
+.library-tool-number { align-self: start; padding-top: 7px; color: var(--green); font-size: 12px; font-weight: 700; }
+.library-tool-copy h2 { margin: 0 0 7px; font: 500 clamp(26px, 3vw, 37px)/1.1 Georgia, "Times New Roman", serif; letter-spacing: -.035em; }
+.library-tool-copy p { margin: 0; font-size: 14px; }
+.library-tool .arrow { margin: 0; color: var(--green); font-size: 23px; }
+
+@media (max-width: 900px) {
+  .access-landing, .library-study-home { grid-template-columns: 1fr; gap: 20px; }
+  .access-landing { min-height: 0; max-width: 670px; }
+  .library-home-lead { padding-top: 0; }
+  .library-area-shell { grid-template-columns: 1fr; }
+  .library-side { display: none; }
+}
+@media (max-width: 600px) {
+  .access-landing { padding: 34px 22px; }
+  .access-intro h1 { font-size: clamp(42px, 11vw, 58px); }
+  .access-option, .access-student, .access-study { min-height: 104px; grid-template-columns: 28px minmax(0, 1fr) 22px; gap: 10px; }
+  .access-option-label { font-size: 25px; }
+  .library-study-home { padding: 0 2px; }
+  .library-home-lead h1 { font-size: 50px; }
+  #app .library-study-home .study-area { min-height: 100px; }
+  .library-area-main h1 { font-size: 56px; }
+  .library-area-main .library-tool { min-height: 112px; grid-template-columns: 26px minmax(0, 1fr) 22px; gap: 10px; }
+  .library-tool-copy h2 { font-size: 26px; }
+}
+@media print {
+  body { background: #fff; color: #000; }
+  .library-side { display: none; }
+}

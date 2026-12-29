@@ -12,14 +12,15 @@ function accessLanding() {
   app.innerHTML = `
     <section class="access-landing" aria-labelledby="access-title">
       <div class="access-intro">
+        <span class="library-kicker">IB DIPLOMA ECONOMICS</span>
         <h1 id="access-title">Your economics<br>study space.</h1>
         <p>Study and practise IB Diploma Economics at SL or HL.</p>
       </div>
-      <div class="access-options">${accessOptions.map(option => `
+      <div class="access-options" aria-label="Choose how to enter">${accessOptions.map((option, index) => `
         <a class="access-option access-${option.route}" href="#${option.route}">
-          <span class="access-icon" aria-hidden="true">${option.icon}</span>
-          <span class="access-option-label">${option.label}</span>
-          <span class="access-option-detail">${option.detail}</span>
+          <span class="access-option-number" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span>
+          <span class="access-option-copy"><span class="access-option-label">${option.label}</span>
+          <span class="access-option-detail">${option.detail}</span></span>
           <span class="access-arrow" aria-hidden="true">→</span>
         </a>`).join('')}
       </div>
@@ -97,11 +98,9 @@ function studentLogin() {
 const studyAreas = new Map([
   ['learn', {
     title: 'Learn',
-    description: 'Build your understanding.',
+    description: 'Practise concepts and diagrams with flashcards.',
     tools: [
-      ['#concepts', 'Concept library', 'Find definitions and examples across the syllabus.'],
-      ['#flashcards', 'Flashcards', 'Recall definitions and practise recognising or drawing diagrams.'],
-      ['#commands', 'Command terms', 'Find out what exam questions are asking you to do.']
+      ['#flashcards', 'Flashcards', 'Recall definitions and practise recognising or drawing diagrams.']
     ]
   }],
   ['explore', {
@@ -138,24 +137,45 @@ const studyAreas = new Map([
 
 function studyDashboard() {
   app.innerHTML = `
-    <nav class="study-areas" aria-label="Student study menu" tabindex="-1">
-      ${[...studyAreas].map(([page, area]) => `
-        <a class="study-area study-area-${page}" href="#${page}">${area.title}</a>`).join('')}
-    </nav>`;
+    <section class="library-study-home" aria-labelledby="study-home-title">
+      <div class="library-home-lead">
+        <span class="library-kicker">STUDY / 01</span>
+        <h1 id="study-home-title">Choose a direction.</h1>
+        <p>Find the right place to learn, practise and apply economics.</p>
+      </div>
+      <nav class="study-areas" aria-label="Student study menu" tabindex="-1">
+        ${[...studyAreas].map(([page, area], index) => `
+          <a class="study-area study-area-${page}" href="#${page}">
+            <span class="study-area-number" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span>
+            <span class="study-area-copy"><strong>${area.title}</strong><small>${area.description}</small></span>
+            <span class="study-area-arrow" aria-hidden="true">→</span>
+          </a>`).join('')}
+      </nav>
+    </section>`;
 }
 
 function studyAreaPage(area) {
+  const current = [...studyAreas].find(([, item]) => item === area)?.[0];
   app.innerHTML = `
-    <section class="study-hub study-area-page" aria-labelledby="study-area-title">
-      <a class="entry-link" href="#study">← Study home</a>
-      <h1 id="study-area-title">${area.title}</h1>
-      <p>${area.description}</p>
-      <div class="cards study-tool-grid">${area.tools.map(([url, title, description]) => `
-        <a class="card" href="${url}"${url.startsWith('#') ? '' : ' target="_blank" rel="noopener noreferrer"'}>
-          <h2>${title}</h2>
-          <p>${description}</p>
-          <span class="arrow" aria-hidden="true">→</span>
-        </a>`).join('')}
+    <section class="study-hub study-area-page library-area-shell" aria-labelledby="study-area-title">
+      <aside class="library-side" aria-label="Study section index">
+        <span class="library-kicker">STUDY</span>
+        <nav class="library-side-nav" aria-label="Study sections">
+          <a href="#study">Study home</a>
+          ${[...studyAreas].map(([page, item]) => `<a href="#${page}"${page === current ? ' aria-current="page"' : ''}>${item.title}</a>`).join('')}
+        </nav>
+      </aside>
+      <div class="library-area-main">
+        <a class="entry-link" href="#study">← Study home</a>
+        <h1 id="study-area-title">${area.title}</h1>
+        <p>${area.description}</p>
+        <div class="cards study-tool-grid">${area.tools.map(([url, title, description], index) => `
+          <a class="card library-tool" href="${url}"${url.startsWith('#') ? '' : ' target="_blank" rel="noopener noreferrer"'}>
+            <span class="library-tool-number" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span>
+            <span class="library-tool-copy"><h2>${title}</h2><p>${description}</p></span>
+            <span class="arrow" aria-hidden="true">→</span>
+          </a>`).join('')}
+        </div>
       </div>
     </section>`;
 }
