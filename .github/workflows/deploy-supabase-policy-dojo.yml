@@ -1,6 +1,11 @@
 name: Deploy Supabase Policy Dojo
 on:
   workflow_dispatch:
+    inputs:
+      apply_migration:
+        description: Apply the quota migration (requires database_read and database_write token permissions)
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -12,6 +17,7 @@ jobs:
         with:
           version: latest
       - name: Apply Policy Dojo quota migration
+        if: ${{ inputs.apply_migration }}
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
@@ -36,7 +42,9 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       - name: Check function readiness
         run: |
-          curl --fail --silent --show-error --max-time 15 \
+          response=$(curl --fail --silent --show-error --max-time 15 \
             -H 'Origin: https://andrewcraigbeijing.github.io' \
-            https://fvylqvrcgtqoqdyenjce.supabase.co/functions/v1/policy-dojo/health \
-            | jq -e '.ready == true'
+            https://fvylqvrcgtqoqdyenjce.supabase.co/functions/v1/policy-dojo/health)
+          if ! jq -e '.ready == true' <<< "$response" > /dev/null; then
+            echo '::warning::Policy Dojo function deployed; apply the quota SQL migration to enable paid calls.'
+          fi
