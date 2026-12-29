@@ -130,6 +130,7 @@ const studyAreas = new Map([
     description: 'Try an economics game.',
     tools: [
       ['#econostan', 'Econostan', 'Guide a fictional country through 10 years of development policies, advice and events.'],
+      ['#policy-dojo', 'Policy Dojo', 'Recommend a policy and defend it with case evidence in an AI debate.'],
       ['https://be-the-banker-test.racingrobin20.chatgpt.site/', 'Be the Banker', 'Open the banking simulation.']
     ]
   }]

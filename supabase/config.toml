@@ -12,3 +12,7 @@ verify_jwt = false
 [functions.rwe]
 # The function checks existing teacher keys before reserving search quota.
 verify_jwt = false
+
+[functions.policy-dojo]
+# Students use the existing class code; teachers can use their individual key.
+verify_jwt = false

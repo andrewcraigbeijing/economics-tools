@@ -1,0 +1,23 @@
+name: Deploy Supabase Policy Dojo
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Deploy Policy Dojo function
+        run: supabase functions deploy policy-dojo --remote=fvylqvrcgtqoqdyenjce --no-verify-jwt --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      - name: Check function readiness
+        run: |
+          curl --fail --silent --show-error --max-time 15 \
+            -H 'Origin: https://andrewcraigbeijing.github.io' \
+            https://fvylqvrcgtqoqdyenjce.supabase.co/functions/v1/policy-dojo/health \
+            | jq -e '.ready == true'
