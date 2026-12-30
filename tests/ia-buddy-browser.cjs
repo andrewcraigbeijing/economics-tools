@@ -19,7 +19,7 @@ const { chromium } = require('playwright');
         : { articles: [{
           url: 'https://www.reuters.com/world/europe/a-policy-change-2026-04-01/',
           title: 'Government announces policy change', publisher: 'Reuters', publishedOn: '2026-04-01',
-          topic: 'Supply-side policy', fit: 'The policy could affect productive capacity.',
+          topic: 'Supply-side policy', unitConcept: 'Interventionist supply-side policy', market: 'National economy', fit: 'The policy could affect productive capacity.',
           keyConcept: 'Intervention', question: 'How might the policy affect potential output?',
           linkBasis: 'ai_suggestion'
         }], limitations: 'Open the original article to confirm its date.' } });

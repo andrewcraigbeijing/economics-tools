@@ -156,6 +156,7 @@ test('The browser can check readiness across origins without spending search quo
 test('IA Buddy shares teacher access and quota and keeps only cited articles within the writing-date window', async () => {
   const articles = [
     { url: source, publishedOn: '2026-03-01', publisher: 'Economics News', topic: 'Indirect taxation',
+      unitConcept: 'Indirect taxation', market: 'Sugary drinks in Mexico',
       fit: 'The article describes a tax and changes in prices.', keyConcept: 'Intervention',
       question: 'How might the tax affect consumption?' },
     { url: 'https://research.example.org/old', publishedOn: '2024-12-10' },
@@ -195,7 +196,7 @@ test('IA Buddy searches established outlets and labels an uncited outlet link as
   const reuters = 'https://www.reuters.com/world/europe/a-policy-change-2026-04-01/';
   const candidates = [
     { url: reuters, title: 'Government announces policy change', publisher: 'Untrusted model label',
-      publishedOn: '2026-04-01', topic: 'Supply-side policy', fit: 'The policy could affect productive capacity.',
+      publishedOn: '2026-04-01', topic: 'Supply-side policy', unitConcept: 'Interventionist supply-side policy', market: 'National economy', fit: 'The policy could affect productive capacity.',
       keyConcept: 'Intervention', question: 'How might the policy affect potential output?' },
     { url: 'https://www.reuters.com.fake.example/article', title: 'Spoofed outlet', publisher: 'Reuters',
       publishedOn: '2026-04-01', topic: 'Supply-side policy', fit: 'Fake.', keyConcept: 'Intervention', question: 'Fake?' },
@@ -223,4 +224,28 @@ test('IA Buddy searches established outlets and labels an uncited outlet link as
   assert.equal(result.articles[0].publisher, 'Reuters');
   assert.equal(result.articles[0].linkBasis, 'ai_suggestion');
   assert.match(result.limitations, /confirm the article exists/i);
+});
+
+test('IA Buddy rejects macro stories when Micro is selected', async () => {
+  const micro = { url: 'https://www.reuters.com/world/mexico/sugary-drinks-tax-2026-04-01/',
+    title: 'Mexico raises tax on sugary drinks', publisher: 'Reuters', publishedOn: '2026-04-01',
+    topic: 'Indirect taxation', unitConcept: 'Indirect tax', market: 'Sugary drinks in Mexico',
+    fit: 'An indirect tax raises the market price and may reduce quantity demanded.',
+    keyConcept: 'Intervention', question: 'How does the tax affect the sugary drinks market?' };
+  const macro = { ...micro, url: 'https://www.reuters.com/world/mexico/central-bank-rates-2026-04-01/',
+    title: 'Central bank raises interest rates to curb inflation', topic: 'Monetary policy',
+    unitConcept: 'Monetary policy', market: 'National economy', fit: 'Higher rates may reduce aggregate demand.' };
+  const handler = createSupabaseRweHandler(config, { fetch: async url => {
+    if (url.startsWith(teacherLookup)) return Response.json([{ id: 'teacher-1' }]);
+    if (url.endsWith('/rpc/econ_reserve_rwe_search')) return Response.json(true);
+    return Response.json({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({ articles: [macro, micro], limitations: '' }) } }] });
+  } });
+  const response = await handler(new Request(endpoint + '/ia', { method: 'POST',
+    headers: { Origin: origin, 'Content-Type': 'application/json', Authorization: 'Bearer ' + teacherKey },
+    body: JSON.stringify({ query: 'A tax on sugary drinks', unit: 'microeconomics', writingDate: '2026-12-11' }) }));
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.articles.length, 1);
+  assert.equal(result.articles[0].market, 'Sugary drinks in Mexico');
+  assert.match(result.limitations, /removed/i);
 });

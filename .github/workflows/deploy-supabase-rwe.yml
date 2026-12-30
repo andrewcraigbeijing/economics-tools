@@ -1,5 +1,13 @@
 name: Deploy Supabase RWE Genie
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/deploy-supabase-rwe.yml'
+      - 'backend/core.mjs'
+      - 'backend/ia-buddy.mjs'
+      - 'backend/supabase-rwe.mjs'
+      - 'supabase/functions/rwe/**'
   workflow_dispatch:
 permissions:
   contents: read

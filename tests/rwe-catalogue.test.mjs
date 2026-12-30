@@ -28,6 +28,13 @@ test('topic requests still find existing study examples', () => {
   assert.equal(search('microcredit')[0].id, 'grameen');
 });
 
+test('archive search does not repeat one policy event to fill three slots', () => {
+  const sugaryDrinks = search('sugar tax', 'HL');
+  assert.ok(sugaryDrinks.some(item => /Berkeley/i.test(item.title)));
+  assert.equal(sugaryDrinks.filter(item => /Berkeley/i.test(item.title)).length, 1);
+  assert.ok(sugaryDrinks.length <= 3);
+});
+
 test('reviewed cases answer specific topic, place and date requests', () => {
   assert.equal(search('Singapore electronic road pricing')[0].id, 'reviewed-rev-004');
   assert.equal(search('Norway electric vehicle incentives')[0].id, 'reviewed-rev-005');

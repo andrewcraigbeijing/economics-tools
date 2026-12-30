@@ -130,7 +130,7 @@ export function createSupabaseRweHandler(config, { fetch: fetcher = fetch } = {}
       const choice = result?.choices?.[0];
       const sources = providerSources(result, choice);
       if (ia) {
-        return reply(validateIaArticles(choice, sources, window));
+        return reply(validateIaArticles(choice, sources, window, body.unit));
       }
       return reply(validateSearchResult(result, sources, searchType));
     } catch (error) {

@@ -63,15 +63,23 @@ function showRweResults(target, result, level) {
         const url = citedLink(source.url);
         return url ? [`<li><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(source.title || new URL(url).hostname)}</a></li>`] : [];
       });
+      const concepts = Array.isArray(example.concepts) && example.concepts.length
+        ? example.concepts.map(item => `<li><strong>${esc(item.name)}:</strong> ${esc(item.connection)}</li>`).join('')
+        : `<li>${esc(example.theory)}</li>`;
+      const details = Array.isArray(example.keyDetails) && example.keyDetails.length ? example.keyDetails : [example.summary];
+      const benefits = Array.isArray(example.benefits) ? example.benefits : [];
+      const limits = Array.isArray(example.limitations) && example.limitations.length ? example.limitations : [example.evaluation];
       return `
-      <article class="panel">
+      <article class="panel rwe-outline">
         <span class="tag">${index + 1} · ${links.length ? 'Web search' : 'Unverified AI suggestion'} · ${level}</span>
-        <h3>${esc(example.title)}</h3>
-        <strong class="saved">${esc(example.country)} · ${esc(example.date)}</strong>
-        <p>${esc(example.summary)}</p>
-        <p><strong>Why it may fit:</strong> ${esc(example.fit)}</p>
-        <p><strong>Evaluation angle:</strong> ${esc(example.evaluation)}</p>
-        <details><summary>IB theory and diagram</summary><p><strong>Theory:</strong> ${esc(example.theory)}</p><p><strong>Diagram:</strong> ${esc(example.diagram)}</p></details>
+        <h3>${esc(example.title)}</h3><p class="rwe-byline"><strong>Event:</strong> ${esc(example.title)}<br><strong>Country:</strong> ${esc(example.country)}<br><strong>Date:</strong> ${esc(example.date)}</p>
+        <h4>Rationale and context</h4><p>${esc(example.rationale || example.summary)}</p>
+        <h4>Economic concepts and theories</h4><ul>${concepts}</ul>
+        <h4>Key details</h4><ul>${details.map(item=>`<li>${esc(item)}</li>`).join('')}</ul>
+        ${benefits.length ? `<h4>Benefits</h4><ul>${benefits.map(item=>`<li>${esc(item)}</li>`).join('')}</ul>` : ''}
+        <h4>Limitations</h4><ul>${limits.map(item=>`<li>${esc(item)}</li>`).join('')}</ul>
+        <p><strong>Why it fits this topic:</strong> ${esc(example.fit)}</p>
+        <details><summary>Suggested IB diagram</summary><p>${esc(example.diagram)}</p></details>
         ${links.length ? `<div class="web-citations"><strong>Source links</strong><ul>${links.join('')}</ul></div>` : '<p class="saved">No source link supplied. Check that this event and its details are accurate before using it.</p>'}
       </article>`;
     }).join('')}</div>

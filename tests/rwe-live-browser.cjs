@@ -18,6 +18,10 @@ const { chromium } = require('playwright');
         : { examples: [{
           title: 'A documented infrastructure policy', country: 'Japan', date: '2025',
           summary: 'The government funded a transport project.', fit: 'Infrastructure can expand productive capacity.',
+          rationale: 'The government sought to reduce transport bottlenecks.',
+          concepts: [{ name: 'Long-run aggregate supply', connection: 'Better transport may raise potential output.' }],
+          keyDetails: ['The government funded a transport project.'], benefits: ['Potential output may rise.'],
+          limitations: ['Benefits depend on project quality and timing.'],
           theory: 'Potential output may increase.', diagram: 'Shift LRAS right.',
           evaluation: 'Benefits depend on the quality and timing of investment.',
           sources: resultMode === 'linked' ? [{ title: 'Policy report', url: source }] : []
@@ -32,8 +36,10 @@ const { chromium } = require('playwright');
     await page.getByRole('heading', { name: '1 AI-suggested example' }).waitFor();
     const result = page.locator('#rwe-results');
     const card = result.locator('.panel');
-    if (!await card.getByText('Why it may fit:', { exact: false }).count() ||
-        !await card.getByText('Evaluation angle:', { exact: false }).count() ||
+    if (!await card.getByText('Why it fits this topic:', { exact: false }).count() ||
+        !await card.getByRole('heading', { name: 'Rationale and context' }).count() ||
+        !await card.getByRole('heading', { name: 'Benefits' }).count() ||
+        !await card.getByRole('heading', { name: 'Limitations' }).count() ||
         await card.locator(`a[href="${source}"]`).count() !== 1 ||
         !await result.isVisible()) throw Error('Web results did not use the archive layout with a source.');
     resultMode = 'unlinked';

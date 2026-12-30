@@ -12,6 +12,8 @@ function showIaArticles(target, result) {
         <p>${esc(article.publisher)} · <time datetime="${esc(article.publishedOn)}">${esc(article.publishedOn)}</time></p>
         ${article.linkBasis === 'ai_suggestion' ? '<p class="saved">AI-suggested link · Open the original article to confirm it exists and check its publication date.</p>' : ''}
         <p><strong>Topic:</strong> ${esc(article.topic)}</p>
+        ${article.market ? `<p><strong>Market or economy:</strong> ${esc(article.market)}</p>` : ''}
+        ${article.unitConcept ? `<p><strong>Syllabus concept:</strong> ${esc(article.unitConcept)}</p>` : ''}
         <p><strong>Why it fits:</strong> ${esc(article.fit)}</p>
         <p><strong>Possible key concept:</strong> ${esc(article.keyConcept)}</p>
         <p><strong>Question to explore:</strong> ${esc(article.question)}</p>

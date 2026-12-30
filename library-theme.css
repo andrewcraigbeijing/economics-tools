@@ -39,6 +39,12 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .page-top { padding-top: 46px; border-bottom: 1px solid var(--line); margin-bottom: 22px; }
 .page-top h1 { font: 500 clamp(38px, 5vw, 64px)/1.08 Georgia, "Times New Roman", serif; letter-spacing: -.05em; }
 .page-top p { max-width: 710px; font-size: 16px; }
+.rwe-outline h3 { margin-bottom: 8px; }
+.rwe-outline h4 { margin: 20px 0 6px; color: var(--green); font-size: 14px; }
+.rwe-outline h4 + p, .rwe-outline h4 + ul { margin-top: 0; }
+.rwe-outline ul { padding-left: 20px; }
+.rwe-outline li { margin: 5px 0; }
+.rwe-byline { padding-bottom: 12px; border-bottom: 1px solid var(--line); line-height: 1.6; }
 .eyebrow, .tag, .library-kicker { color: var(--green); font: 700 11px/1.4 "Segoe UI", Arial, sans-serif; letter-spacing: .15em; text-transform: uppercase; }
 
 /* Restore the original landing screen while keeping the library style inside the tools. */

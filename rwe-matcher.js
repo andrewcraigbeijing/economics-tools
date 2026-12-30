@@ -18,6 +18,20 @@
   function words(value) {
     return new Set(String(value || '').toLowerCase().match(/[a-z]+/g) || []);
   }
+  function sameCase(left, right) {
+    const place = item => String(item.country || item.where || '').toLowerCase().trim();
+    const title = item => new Set(String(item.title || '').toLowerCase()
+      .replace(/sugary|sugar|soda|beverages?|drinks?/g, 'drink').replace(/taxation|taxes|levy/g, 'tax')
+      .match(/[a-z0-9]+/g)?.filter(word => !['the','a','an','of','in','for','on','and','policy','example','case','introduction'].includes(word)) || []);
+    const a = title(left), b = title(right);
+    const shared = [...a].filter(word => b.has(word)).length;
+    const leftPlace = place(left), rightPlace = place(right);
+    const sharedPlace = leftPlace && rightPlace &&
+      (leftPlace === rightPlace || leftPlace.includes(rightPlace) || rightPlace.includes(leftPlace));
+    return sharedPlace &&
+      ((shared === a.size && shared === b.size) ||
+        (shared >= 3 && shared / Math.min(a.size, b.size) >= .75));
+  }
 
   function countryIn(query, cases) {
     const us = query.match(/(?:^|[^a-zA-Z])((?:US|USA|U\.S\.|U\.S\.A\.))(?=$|[^a-zA-Z])/);
@@ -47,6 +61,7 @@
     const matches = [];
     for (const item of cases) {
       if (level !== 'HL' && item.level === 'HL') continue;
+      if (/^multiple countries\b/i.test(item.where || '') && !item.country) continue;
       if (country && !(item.country?.toLowerCase() === country.country.toLowerCase() ||
         item.countries?.some(name => name.toLowerCase() === country.country.toLowerCase()) ||
         item.where?.toLowerCase().includes(country.country.toLowerCase()))) continue;
@@ -68,6 +83,7 @@
       if (terms.length > 1 && matched.length < 2) continue;
       if (!terms.length && !country && !years.length) continue;
       if (!score) score = 1;
+      if (query.trim().toLowerCase() === String(item.title || '').trim().toLowerCase()) score += 1000 + (item.reviewed ? 50 : 0);
       score += item.rank ? item.rank * 3 : 6;
       if (item.scopeCheck) score -= 3;
       if (policy && /\b(interest rates?|quantitative easing|asset purchases?|central bank)\b/i.test(
@@ -82,13 +98,13 @@
     const usedCountries = new Set();
     for (const item of matches) {
       const place = item.case.country || item.case.where || item.case.id;
-      if (!country && usedCountries.has(place)) continue;
+      if ((!country && usedCountries.has(place)) || chosen.some(other => sameCase(other.case, item.case))) continue;
       chosen.push(item);
       usedCountries.add(place);
       if (chosen.length === 3) break;
     }
     if (chosen.length < 3) for (const item of matches) {
-      if (chosen.includes(item)) continue;
+      if (chosen.includes(item) || chosen.some(other => sameCase(other.case, item.case))) continue;
       chosen.push(item);
       if (chosen.length === 3) break;
     }
