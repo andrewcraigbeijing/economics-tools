@@ -1,5 +1,11 @@
 name: Deploy Supabase Policy Dojo
 on:
+  push:
+    branches: [main]
+    paths:
+      - backend/policy-dojo.mjs
+      - supabase/functions/policy-dojo/index.ts
+      - .github/workflows/deploy-supabase-policy-dojo.yml
   workflow_dispatch:
     inputs:
       apply_migration:
