@@ -1,0 +1,28 @@
+/* Crops of diagrams in the teacher-provided Economics for the IB Diploma diagram review PDF. */
+window.ECON_PDF_DIAGRAM_CARDS = [
+  ['1.1',1,'Foundations','Production possibilities curve'],
+  ['2.11',4,'Micro','Market equilibrium'],
+  ['2.12',4,'Micro','Change in demand'],
+  ['2.13',4,'Micro','Change in supply'],
+  ['3.1',6,'Micro','Price elasticity of demand'],
+  ['4.1',9,'Micro','Price ceiling'],
+  ['4.5',10,'Micro','Price floor'],
+  ['4.11',11,'Micro','Indirect tax'],
+  ['4.15',12,'Micro','Subsidy'],
+  ['5.3',13,'Micro','Negative production externality'],
+  ['5.9',15,'Micro','Negative consumption externality'],
+  ['6.1',16,'Micro','Positive production externality'],
+  ['6.4',18,'Micro','Positive consumption externality'],
+  ['8.3',25,'Macro','Business cycle'],
+  ['9.1',26,'Macro','Aggregate demand'],
+  ['9.3',27,'Macro','Short-run macroeconomic equilibrium'],
+  ['10.5',32,'Macro','Demand-pull inflation'],
+  ['10.6',32,'Macro','Cost-push inflation'],
+  ['12.4',36,'Macro','Lorenz curve'],
+  ['13.2',37,'Macro','Expansionary demand-side policy'],
+  ['14.6',40,'Global','Tariff'],
+  ['14.8',41,'Global','Quota'],
+  ['16.1a',42,'Global','Floating exchange rate'],
+  ['17.3',45,'Global','J-curve effect'],
+  ['19.1',45,'Global','Poverty cycle']
+].map(([figure,page,section,title])=>({id:'pdf:'+figure,figure,page,section,title,image:'assets/diagram-cards/'+figure+'.webp',answer:`${title}. Look for the labelled curves, axes or flow to explain the economic relationship.`}));

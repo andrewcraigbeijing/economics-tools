@@ -12,15 +12,14 @@ function accessLanding() {
   app.innerHTML = `
     <section class="access-landing" aria-labelledby="access-title">
       <div class="access-intro">
-        <span class="library-kicker">IB DIPLOMA ECONOMICS</span>
         <h1 id="access-title">Your economics<br>study space.</h1>
         <p>Study and practise IB Diploma Economics at SL or HL.</p>
       </div>
-      <div class="access-options" aria-label="Choose how to enter">${accessOptions.map((option, index) => `
+      <div class="access-options" aria-label="Choose how to enter">${accessOptions.map(option => `
         <a class="access-option access-${option.route}" href="#${option.route}">
-          <span class="access-option-number" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span>
-          <span class="access-option-copy"><span class="access-option-label">${option.label}</span>
-          <span class="access-option-detail">${option.detail}</span></span>
+          <span class="access-icon" aria-hidden="true">${option.icon}</span>
+          <span class="access-option-label">${option.label}</span>
+          <span class="access-option-detail">${option.detail}</span>
           <span class="access-arrow" aria-hidden="true">→</span>
         </a>`).join('')}
       </div>
@@ -100,7 +99,8 @@ const studyAreas = new Map([
     title: 'Learn',
     description: 'Practise concepts and diagrams with flashcards.',
     tools: [
-      ['#flashcards', 'Flashcards', 'Recall definitions and practise recognising or drawing diagrams.']
+      ['#flashcards', 'Vocabulary flashcards', 'Recall definitions from Micro, Macro and Global economics.'],
+      ['#diagram-flashcards', 'Diagram flashcards', 'Identify diagrams from your economics reference PDF.']
     ]
   }],
   ['explore', {
@@ -217,7 +217,7 @@ document.addEventListener('click', event => {
 const routeStudyTool = route;
 route = function () {
   const screen = location.hash.slice(1);
-  const knownTool = [...nav.querySelectorAll('a')].some(link => link.hash === location.hash);
+  const knownTool = [...nav.querySelectorAll('a')].some(link => link.hash === location.hash) || [...studyAreas.values()].some(group => group.tools.some(([url]) => url === location.hash));
   const area = studyAreas.get(screen);
   const page = knownTool || area || ['study', 'student', 'econostan'].includes(screen) ? screen : 'home';
   const currentArea = [...studyAreas].find(([, group]) => group.tools.some(([url]) => url === '#' + page));
