@@ -83,3 +83,14 @@ jobs:
               fi
             done
           done
+      - name: Confirm shared RWE search history is readable
+        run: |
+          status=$(curl --silent --show-error --max-time 15 \
+            -H 'Origin: https://andrewcraigbeijing.github.io' \
+            --output /tmp/econ-rwe-archive.json --write-out '%{http_code}' \
+            'https://fvylqvrcgtqoqdyenjce.supabase.co/functions/v1/rwe/archive?q=econ-studio-readiness-check')
+          if [ "$status" != 200 ] || ! jq -e '.searches | type == "array"' /tmp/econ-rwe-archive.json > /dev/null; then
+            echo "::error::Shared RWE search history is not readable (HTTP $status). Check that the SQL migration ran successfully."
+            exit 1
+          fi
+          echo 'Shared RWE search history is readable.'
