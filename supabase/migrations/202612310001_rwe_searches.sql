@@ -11,3 +11,4 @@ create table if not exists public.econ_rwe_searches (
 create index if not exists econ_rwe_searches_created_at_idx on public.econ_rwe_searches (created_at desc);
 alter table public.econ_rwe_searches enable row level security;
 revoke all on public.econ_rwe_searches from anon, authenticated;
+grant select, insert on public.econ_rwe_searches to service_role;
