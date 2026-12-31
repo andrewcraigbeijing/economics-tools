@@ -129,7 +129,7 @@ const studyAreas = new Map([
     title: 'Play',
     description: 'Try an economics game.',
     tools: [
-      ['#econostan', 'Econostan', 'Guide a fictional country through 10 years of development policies, advice and events.'],
+      ['#econostan', 'Development Doctors', 'Guide a fictional country through 10 years of development policies, advice and events.'],
       ['#policy-dojo', 'Policy Dojo', 'Recommend a policy and defend it with case evidence in an AI debate.'],
       ['https://be-the-banker-test.racingrobin20.chatgpt.site/', 'Be the Banker', 'Open the banking simulation.']
     ]
@@ -138,21 +138,10 @@ const studyAreas = new Map([
 
 function studyDashboard() {
   app.innerHTML = `
-    <section class="library-study-home" aria-labelledby="study-home-title">
-      <div class="library-home-lead">
-        <span class="library-kicker">STUDY / 01</span>
-        <h1 id="study-home-title">Choose a direction.</h1>
-        <p>Find the right place to learn, practise and apply economics.</p>
-      </div>
-      <nav class="study-areas" aria-label="Student study menu" tabindex="-1">
-        ${[...studyAreas].map(([page, area], index) => `
-          <a class="study-area study-area-${page}" href="#${page}">
-            <span class="study-area-number" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span>
-            <span class="study-area-copy"><strong>${area.title}</strong><small>${area.description}</small></span>
-            <span class="study-area-arrow" aria-hidden="true">→</span>
-          </a>`).join('')}
-      </nav>
-    </section>`;
+    <nav class="study-areas" aria-label="Student study menu" tabindex="-1">
+      ${[...studyAreas].map(([page, area]) => `
+        <a class="study-area study-area-${page}" href="#${page}">${area.title}</a>`).join('')}
+    </nav>`;
 }
 
 function studyAreaPage(area) {

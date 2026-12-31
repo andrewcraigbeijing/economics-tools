@@ -13,7 +13,7 @@ const { chromium } = require('playwright');
     }, amount);
     await page.goto(base + '/#play');
     await page.locator('.study-tool-grid a[href="#econostan"]').click();
-    await page.getByRole('heading', {name:'Econostan',exact:true}).waitFor();
+    await page.getByRole('heading', {name:'Development Doctors',exact:true}).waitFor();
     for (const id of ['sdg1','sdg2','sdg3','sdg4']) await page.locator(`[name="econ-objective"][value="${id}"]`).check();
     await page.evaluate(() => {
       const E = EconostanEngine;
@@ -78,7 +78,7 @@ const { chromium } = require('playwright');
       await page.getByRole('heading', {name:`Year ${year} results`}).waitFor();
       await page.locator('#econ-continue').click();
     }
-    await page.getByRole('heading', {name:'Econostan: your results'}).waitFor();
+    await page.getByRole('heading', {name:'Development Doctors: your results'}).waitFor();
     if (await page.locator('.econ-timeline li').count() !== 10) throw Error('Ten-year record is incomplete.');
     await page.locator('#econ-progress-toggle').click();
     if (await page.locator('#econ-progress-table tbody tr').count() !== 4) throw Error('Target progress rows are incomplete.');
