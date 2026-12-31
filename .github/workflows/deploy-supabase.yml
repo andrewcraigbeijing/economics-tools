@@ -10,7 +10,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.8.0
       - name: Deploy submission function
         run: supabase functions deploy submissions --remote=fvylqvrcgtqoqdyenjce --no-verify-jwt --yes
         env:
