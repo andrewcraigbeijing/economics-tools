@@ -13,7 +13,7 @@ function diagramQuizPage() {
   function populate() { const options = cards.filter(card => !unit.value || String(card.unit) === unit.value); model.innerHTML = '<option value="">Choose a model or enter your own task</option>' + options.map(card => `<option value="${esc(card.id)}">${esc(card.title)}</option>`).join(''); prompt.textContent = 'Choose a model or describe your own diagram.'; }
   unit.onchange = populate;
   model.onchange = () => { const card = selected(); if (card) { task.value = card.prompt; prompt.textContent = card.prompt; } };
-  task.oninput = () => { prompt.textContent = task.value.trim(); result.innerHTML = ''; };
+  task.oninput = () => { if (task.value.trim() !== selected()?.prompt) model.value = ''; prompt.textContent = task.value.trim(); result.innerHTML = ''; };
   populate();
   diagramQuizPad = EconSketchPad.mount(app.querySelector('#quiz-pad'), 'diagram-quiz');
   cancel.onclick = () => { diagramQuizPending?.abort(); diagramQuizPending = null; status.textContent = 'Review cancelled.'; cancel.hidden = true; send.disabled = teacher.disabled = false; };
