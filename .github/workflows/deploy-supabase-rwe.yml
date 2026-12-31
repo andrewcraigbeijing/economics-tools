@@ -91,7 +91,8 @@ jobs:
               --output /tmp/econ-rwe-archive.json --write-out '%{http_code}' \
               "https://fvylqvrcgtqoqdyenjce.supabase.co/functions/v1/rwe/$path")
             if [ "$status" != 200 ] || ! jq -e '.searches | type == "array"' /tmp/econ-rwe-archive.json > /dev/null; then
-              echo "::error::Shared RWE search history $path is not readable (HTTP $status)."
+              code=$(jq -r '.code // "unknown"' /tmp/econ-rwe-archive.json)
+              echo "::error::Shared RWE search history $path is not readable (HTTP $status, database code $code)."
               exit 1
             fi
           done

@@ -105,7 +105,10 @@ export function createSupabaseRweHandler(config, { fetch: fetcher = fetch } = {}
         const filter = escaped ? '&or=(query.ilike.' + term + ',search_text.ilike.' + term + ')' : '';
         const path = 'econ_rwe_searches?select=id,created_at,query,course_level,examples,limitations&order=created_at.desc&limit=20&offset=' + offset + filter;
         const response = await databaseRequest(path);
-        if (!response.ok) return reply({ error: 'Shared search history is unavailable.' }, 503);
+        if (!response.ok) {
+          const failure = await response.json().catch(() => ({}));
+          return reply({ error: 'Shared search history is unavailable.', code: failure.code || 'database_error' }, 503);
+        }
         const rows = await response.json();
         return reply({ searches: rows, more: rows.length === 20 });
       } catch { return reply({ error: 'Shared search history is unavailable.' }, 503); }
