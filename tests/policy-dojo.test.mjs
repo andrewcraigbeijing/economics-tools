@@ -10,7 +10,7 @@ const config = {
   STUDENT_CLASS_CODE: 'class123456',
   DEEPSEEK_API_KEY: 'private-deepseek-key'
 };
-const caseData = { title:'A fictional city', unit:'Micro', context:'Bus travel is crowded and car use is rising.', question:'Using the information provided, recommend a policy to reduce congestion.', evidence:['Car trips rose 20%.','Half of residents avoid cycling for safety.','The city has funds for one transport project.'] };
+const caseData = { title:'A fictional city', unit:'Micro', context:'Bus travel is crowded and car use is rising.', question:'Using the information provided and your knowledge of economics, recommend a policy to reduce congestion.', evidence:['Car trips rose 20%.','Half of residents avoid cycling for safety.','The city has funds for one transport project.'] };
 const generated = { title:'Bellmere transport choices', units:['Micro','Macro'], paragraphs:[
   'Bellmere has congested streets and crowded buses while its local economy grows. Investment in roads has not kept pace with travel demand.',
   'A transport survey found that many residents would cycle if protected routes were available. Low-income workers still depend on affordable buses.',
@@ -18,7 +18,7 @@ const generated = { title:'Bellmere transport choices', units:['Micro','Macro'],
 ], tables:[
   {title:'Journeys',columns:['Mode','Trips'],rows:[['Car','120'],['Bus','80'],['Cycle','20']]},
   {title:'Budget',columns:['Item','Amount'],rows:[['Transport','15'],['Maintenance','5'],['Tax revenue','20']]}
-], diagram:{title:'Trips by mode',unit:'thousands',labels:['Car','Bus','Cycle'],values:[120,80,20]}, evidence:['Car trips: 120,000.','Bus trips: 80,000.','Cycle trips: 20,000.','Transport budget: 15 million.'], question:'Using the information provided, recommend a policy to reduce congestion in Bellmere.' };
+], diagram:{title:'Trips by mode',unit:'thousands',labels:['Car','Bus','Cycle'],values:[120,80,20]}, evidence:['Car trips: 120,000.','Bus trips: 80,000.','Cycle trips: 20,000.','Transport budget: 15 million.'], unitEvidence:{Micro:['Many residents would cycle if routes were safe.'],Macro:['Transport spending affects the public budget.']}, question:'Using the information provided and your knowledge of economics, recommend a policy to reduce congestion in Bellmere.' };
 const request = (body, headers = {}) => new Request('https://project.supabase.co/functions/v1/policy-dojo', {
   method:'POST', headers:{Origin:origin,'Content-Type':'application/json',...headers},body:JSON.stringify(body)
 });

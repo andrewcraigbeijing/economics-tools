@@ -37,6 +37,12 @@ function dojoTable(table) {
   if (!Array.isArray(table.columns) || !Array.isArray(table.rows)) return '';
   return `<div class="dojo-table-wrap"><table><caption>${esc(table.title)}</caption><thead><tr>${table.columns.map(column=>`<th scope="col">${esc(column)}</th>`).join('')}</tr></thead><tbody>${table.rows.map(row=>`<tr>${row.map(cell=>`<td>${esc(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
+function dojoQuestion(raw) {
+  const goal = String(raw || '').replace(/^.*?recommend a policy to\s+/i, '')
+    .replace(/\s*(?:,?\s+and\s+justify|,?\s+justify|,?\s+compare\s+(?:your\s+)?(?:choice|policy)|,?\s+evaluate\s+your\s+choice|\s+against\s+at\s+least\s+one\s+alternative).*$/i, '')
+    .replace(/[.\s]+$/, '');
+  return 'Using the information provided and your knowledge of economics, recommend a policy to ' + goal + '.';
+}
 function policyDojoPage() {
   dojoCase = window.ECON_POLICY_CASES[0];
   dojoPolicy = '';
@@ -89,7 +95,7 @@ function policyDojoPage() {
   function renderCase() {
     const paragraphs = dojoCase.paragraphs?.length ? dojoCase.paragraphs : [dojoCase.context];
     const label = dojoCase.kind === 'past-paper' ? 'Adapted past paper' : dojoCase.kind === 'generated' ? 'AI-generated fictional case' : 'Fictional practice case';
-    caseContent.innerHTML = `<article class="dojo-case"><span class="tag">${esc((dojoCase.units||[dojoCase.unit]).join(' + '))} · ${label}</span><h2>${esc(dojoCase.title)}</h2>${paragraphs.map(p=>`<p>${esc(p)}</p>`).join('')}${(dojoCase.tables||[]).map(dojoTable).join('')}${dojoBarChart(dojoCase.diagram)}<h3>Evidence to consider</h3><ul>${dojoCase.evidence.map(item=>`<li>${esc(item)}</li>`).join('')}</ul><p class="dojo-question"><strong>Task:</strong> ${esc(dojoCase.question)}</p>${dojoCase.source?`<p class="flash-source">${esc(dojoCase.source)}</p>`:''}</article>`;
+    caseContent.innerHTML = `<article class="dojo-case"><span class="tag">${esc((dojoCase.units||[dojoCase.unit]).join(' + '))} · ${label}</span><h2>${esc(dojoCase.title)}</h2>${paragraphs.map(p=>`<p>${esc(p)}</p>`).join('')}${(dojoCase.tables||[]).map(dojoTable).join('')}${dojoBarChart(dojoCase.diagram)}<h3>Evidence to consider</h3><ul>${dojoCase.evidence.map(item=>`<li>${esc(item)}</li>`).join('')}</ul><p class="dojo-question">${esc(dojoQuestion(dojoCase.question))}</p>${dojoCase.source?`<p class="flash-source">${esc(dojoCase.source)}</p>`:''}</article>`;
   }
   function renderDebate() {
     const prompt = dojoSummary ? 'Debate complete. Read the coach’s summary below.' : dojoStage === 5 ? 'All four arguments accepted. Dojo Coach is preparing your summary.' : dojoStage === 4 ? 'Give one drawback or limitation, supported by case evidence.' : dojoStage ? `Reason ${dojoStage} of 3: explain why your policy is appropriate and cite case evidence.` : 'Choose a case and recommend a policy to begin.';

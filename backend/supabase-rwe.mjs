@@ -1,8 +1,8 @@
 import { PublicError, publicUrl, readRweBody, synthesisRequest, validateSearchResult } from './core.mjs';
-import { iaArticleWindow, iaSearchRequest, iaUnits, validateIaArticles } from './ia-buddy.mjs';
+import { iaArticleWindow, iaSearchRequest, iaUnits, validateIaArticles, verifyIaArticleLinks } from './ia-buddy.mjs';
 
 const defaultOrigin = 'https://andrewcraigbeijing.github.io';
-const routes = new Set(['/rwe', '/functions/v1/rwe', '/rwe/ia', '/functions/v1/rwe/ia']);
+const routes = new Set(['/rwe', '/functions/v1/rwe', '/rwe/ia', '/functions/v1/rwe/ia', '/rwe/archive', '/functions/v1/rwe/archive']);
 const searchType = 'deepseek_web_search';
 
 function providerSources(result, choice) {
@@ -41,6 +41,14 @@ export function createSupabaseRweHandler(config, { fetch: fetcher = fetch } = {}
     });
   }
 
+  async function saveHistory(query, level, examples, limitations) {
+    try {
+      const searchText = [query, ...examples.flatMap(item => [item.title, item.country, item.summary, item.theory])].join(' ').slice(0, 10000);
+      const response = await databaseRequest('econ_rwe_searches', 'POST', JSON.stringify({ query, course_level: level, examples, limitations, search_text: searchText }));
+      return response.ok;
+    } catch { return false; }
+  }
+
   async function isActiveTeacher(authorization) {
     const key = authorization?.match(/^Bearer ([^\s]{24,256})$/i)?.[1];
     if (!key) return false;
@@ -65,6 +73,7 @@ export function createSupabaseRweHandler(config, { fetch: fetcher = fetch } = {}
     const path = new URL(request.url).pathname;
     const isHealth = path.endsWith('/health') && routes.has(path.slice(0, -7));
     const ia = path.endsWith('/ia');
+    const archive = path.endsWith('/archive');
     if (origin && !allowed) return reply({ error: 'Open the search tool from Econ Studio.' }, 403);
     if (isHealth && request.method === 'GET') {
       if (!configured) return reply({ ready: false, status: 'configuration_missing' });
@@ -81,15 +90,31 @@ export function createSupabaseRweHandler(config, { fetch: fetcher = fetch } = {}
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: {
         ...headers,
-        'Access-Control-Allow-Methods': isHealth ? 'GET, OPTIONS' : 'POST, OPTIONS',
+        'Access-Control-Allow-Methods': isHealth || archive ? 'GET, OPTIONS' : 'POST, OPTIONS',
         'Access-Control-Allow-Headers': 'Content-Type, apikey, Authorization',
         'Access-Control-Max-Age': '600'
       }});
     }
-    if (isHealth || request.method !== 'POST') {
-      return reply({ error: isHealth ? 'Use GET.' : 'Use POST.' }, 405);
+    if (archive && request.method === 'GET') {
+      if (!databaseUrl || !serviceKey) return reply({ error: 'Shared search history is unavailable.' }, 503);
+      try {
+        const query = new URL(request.url).searchParams.get('q')?.trim().slice(0, 100) || '';
+        const offset = Math.min(500, Math.max(0, Number(new URL(request.url).searchParams.get('offset')) || 0));
+        const escaped = query.replace(/[^\p{L}\p{N}\s-]/gu, ' ').trim();
+        const term = encodeURIComponent('*' + escaped + '*');
+        const filter = escaped ? '&or=(query.ilike.' + term + ',search_text.ilike.' + term + ')' : '';
+        const path = 'econ_rwe_searches?select=id,created_at,query,course_level,examples,limitations&order=created_at.desc&limit=20&offset=' + offset + filter;
+        const response = await databaseRequest(path);
+        if (!response.ok) return reply({ error: 'Shared search history is unavailable.' }, 503);
+        const rows = await response.json();
+        return reply({ searches: rows, more: rows.length === 20 });
+      } catch { return reply({ error: 'Shared search history is unavailable.' }, 503); }
+    }
+    if (isHealth || archive || request.method !== 'POST') {
+      return reply({ error: isHealth || archive ? 'Use GET.' : 'Use POST.' }, 405);
     }
     if (!configured) return reply({ error: 'Live web search is not connected yet.' }, 503);
+    let startedQuery = ''; let startedLevel = '';
     try {
       if (!await isActiveTeacher(request.headers.get('Authorization'))) {
         return reply({ error: 'Live search is a teacher trial. Enter a valid teacher login key.' }, 401);
@@ -110,6 +135,7 @@ export function createSupabaseRweHandler(config, { fetch: fetcher = fetch } = {}
       const permit = reservation.ok ? await reservation.json() : null;
       if (permit === false) return reply({ error: 'Today’s shared search allowance has been reached. Try again tomorrow.' }, 429);
       if (permit !== true) return reply({ error: 'The search allowance could not be checked. Try again later.' }, 503);
+      if (!ia) { startedQuery = query; startedLevel = body.level; }
 
       const completion = ia ? iaSearchRequest({ query, unit: body.unit, window }, model) : synthesisRequest(query, body.level, null, model);
       // The native search response carries citations separately from generated text.
@@ -123,17 +149,20 @@ export function createSupabaseRweHandler(config, { fetch: fetcher = fetch } = {}
         body: JSON.stringify(completion),
         signal: AbortSignal.timeout(75000)
       });
-      if (response.status === 402) return reply({ error: 'Live search is unavailable. Ask the site owner to check DeepSeek billing.' }, 503);
-      if (!response.ok) return reply({ error: 'DeepSeek search is temporarily unavailable.' }, response.status === 429 ? 429 : 502);
+      if (response.status === 402) { if (startedQuery) await saveHistory(startedQuery, startedLevel, [], 'Search could not complete: provider billing unavailable.'); return reply({ error: 'Live search is unavailable. Ask the site owner to check DeepSeek billing.' }, 503); }
+      if (!response.ok) { if (startedQuery) await saveHistory(startedQuery, startedLevel, [], 'Search could not complete: provider temporarily unavailable.'); return reply({ error: 'DeepSeek search is temporarily unavailable.' }, response.status === 429 ? 429 : 502); }
 
       const result = await response.json();
       const choice = result?.choices?.[0];
       const sources = providerSources(result, choice);
       if (ia) {
-        return reply(validateIaArticles(choice, sources, window, body.unit));
+        return reply(await verifyIaArticleLinks(validateIaArticles(choice, sources, window, body.unit), fetcher));
       }
-      return reply(validateSearchResult(result, sources, searchType));
+      const validated = validateSearchResult(result, sources, searchType);
+      const saved = await saveHistory(query, body.level, validated.examples, validated.limitations);
+      return reply({ ...validated, ...(!saved ? { saveWarning: 'This search could not be added to shared history yet.' } : {}) });
     } catch (error) {
+      if (startedQuery) await saveHistory(startedQuery, startedLevel, [], 'Search could not complete. Try a more specific request.');
       if (error instanceof PublicError) return reply({ error: error.message }, error.status);
       return reply({ error: error.name === 'TimeoutError' ? 'The search timed out. Try a narrower request.' : 'Live search could not finish. Try again later.' }, 502);
     }

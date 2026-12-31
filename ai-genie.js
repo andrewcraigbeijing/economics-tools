@@ -57,7 +57,7 @@ function showRweResults(target, result, level) {
   const count = result.examples.length;
   target.innerHTML = `
     <div class="section-title"><h2>${count ? (count === 3 ? 'Three AI-suggested examples' : count + ' AI-suggested ' + (count === 1 ? 'example' : 'examples')) : 'No relevant examples found'}</h2></div>
-    <p>${esc(result.limitations || 'Check each example against a reliable source before using it.')}</p>
+    <p>${esc(result.limitations || 'Check each example against its original source before using it.')}</p>${result.saveWarning ? `<p role="status" class="saved">${esc(result.saveWarning)}</p>` : ''}
     <div class="rwe-grid">${result.examples.map((example, index) => {
       const links = (Array.isArray(example.sources) ? example.sources : []).flatMap(source => {
         const url = citedLink(source.url);
@@ -71,7 +71,7 @@ function showRweResults(target, result, level) {
       const limits = Array.isArray(example.limitations) && example.limitations.length ? example.limitations : [example.evaluation];
       return `
       <article class="panel rwe-outline">
-        <span class="tag">${index + 1} · ${links.length ? 'Web search' : 'Unverified AI suggestion'} · ${level}</span>
+        <span class="tag">${index + 1} · Web search · ${level}</span>
         <h3>${esc(example.title)}</h3><p class="rwe-byline"><strong>Event:</strong> ${esc(example.title)}<br><strong>Country:</strong> ${esc(example.country)}<br><strong>Date:</strong> ${esc(example.date)}</p>
         <h4>Rationale and context</h4><p>${esc(example.rationale || example.summary)}</p>
         <h4>Economic concepts and theories</h4><ul>${concepts}</ul>
@@ -80,7 +80,7 @@ function showRweResults(target, result, level) {
         <h4>Limitations</h4><ul>${limits.map(item=>`<li>${esc(item)}</li>`).join('')}</ul>
         <p><strong>Why it fits this topic:</strong> ${esc(example.fit)}</p>
         <details><summary>Suggested IB diagram</summary><p>${esc(example.diagram)}</p></details>
-        ${links.length ? `<div class="web-citations"><strong>Source links</strong><ul>${links.join('')}</ul></div>` : '<p class="saved">No source link supplied. Check that this event and its details are accurate before using it.</p>'}
+        <div class="web-citations"><strong>Source links</strong><ul>${links.join('')}</ul></div>
       </article>`;
     }).join('')}</div>
     ${count ? `<p class="saved">${esc(result.citationNote || 'Check AI-generated guidance against the original sources.')}</p>` : ''}`;
@@ -99,6 +99,7 @@ genie = function () {
     <label for="rwe-mode">Example source</label>
     <select id="rwe-mode">
       <option value="archive">Reference collection</option>
+      <option value="history">Previous student searches</option>
       <option value="web" disabled>DeepSeek + web search${connection?.native ? ' · Teacher trial' : ''}</option>
     </select>
     <p class="saved" id="rwe-mode-note" role="status"></p>
@@ -116,20 +117,54 @@ genie = function () {
     pending = null;
     const live = mode.value === 'web';
     trialAccess.hidden = !live || !connection?.native;
-    panel.querySelectorAll('.rwe-archive-only').forEach(element => { element.hidden = live; });
+    panel.querySelectorAll('.rwe-archive-only').forEach(element => { element.hidden = mode.value !== 'archive'; });
     if (!live) teacherKeyInput.value = '';
     button.disabled = false;
-    button.textContent = live ? 'Search the web with AI ✧' : 'Find my three examples ✧';
+    button.textContent = live ? 'Search the web with AI' : mode.value === 'history' ? 'Search previous results' : 'Find my three examples';
     target.innerHTML = '';
     note.textContent = live
       ? (connection.native
-        ? 'Live search is open to teachers during the trial and has a shared daily limit. DeepSeek receives your question and course level. Leave out personal information. Verify suggestions, especially when no source link is supplied.'
+        ? 'Live search is open to teachers during the trial and has a shared daily limit. DeepSeek receives your question and course level. Leave out personal information. Check each linked source before using an example. Searches and results are visible to everyone.'
         : 'Your question goes to Tavily for search and to DeepSeek for analysis. Leave out personal information and read the cited sources.')
-      : 'Search historical cases from the reference collection.';
+      : mode.value === 'history' ? 'Search cases previously found by students and teachers. Results are shared with everyone.' : 'Search historical cases from the reference collection.';
   }
 
   async function search() {
     if (mode.value === 'archive') return archiveFind();
+    if (mode.value === 'history') {
+      const query = input.value.trim();
+      button.disabled = true;
+      target.textContent = 'Searching previous results…';
+      try {
+        const response = await fetch(connection.url + '/archive?q=' + encodeURIComponent(query), { headers: connection.publishableKey ? { apikey: connection.publishableKey } : {}, credentials: 'omit', referrerPolicy: 'no-referrer' });
+        const data = await response.json();
+        if (!response.ok) throw Error(data.error || 'Shared search history is unavailable.');
+        target.innerHTML = '<div class="section-title"><h2>Previous searches</h2></div><div id="rwe-history-list"></div><div id="rwe-history-more"></div>';
+        const list = target.querySelector('#rwe-history-list'), more = target.querySelector('#rwe-history-more');
+        function addRows(rows) {
+          if (!rows.length && !list.children.length) list.innerHTML = '<p>No previous searches match this topic yet.</p>';
+          rows.forEach(row => {
+            const article = document.createElement('article'); article.className = 'panel';
+            article.innerHTML = `<h3>${esc(row.query)}</h3><p>${esc(row.course_level)} · ${esc(new Date(row.created_at).toLocaleDateString())}</p><div class="rwe-history-result"></div>`;
+            list.append(article);
+            showRweResults(article.querySelector('.rwe-history-result'), { examples: row.examples, limitations: row.limitations }, row.course_level);
+          });
+        }
+        addRows(data.searches);
+        let offset = data.searches.length;
+        async function nextPage() {
+          more.innerHTML = '<p>Loading more searches…</p>';
+          try {
+            const response = await fetch(connection.url + '/archive?q=' + encodeURIComponent(query) + '&offset=' + offset, { headers: connection.publishableKey ? { apikey: connection.publishableKey } : {}, credentials: 'omit', referrerPolicy: 'no-referrer' });
+            const page = await response.json(); if (!response.ok) throw Error(page.error || 'Could not load more searches.');
+            addRows(page.searches); offset += page.searches.length; showMore(page.more);
+          } catch (error) { more.textContent = error.message; }
+        }
+        function showMore(available) { more.innerHTML = available ? '<button class="secondary" id="rwe-load-more">Load more searches</button>' : ''; if (available) more.querySelector('button').onclick = nextPage; }
+        showMore(data.more);
+      } catch (error) { target.textContent = error.message; } finally { button.disabled = false; }
+      return;
+    }
     if (pending) return;
     const query = input.value.trim();
     if (query.length < 8 || query.length > 400) {
@@ -167,7 +202,7 @@ genie = function () {
       if (pending === controller) {
         pending = null;
         button.disabled = false;
-        button.textContent = 'Search the web with AI ✧';
+        button.textContent = 'Search the web with AI';
       }
     }
   }
@@ -186,10 +221,10 @@ genie = function () {
 
   function enableLiveSearch() {
     if (!panel.isConnected) return;
-    mode.options[1].disabled = false;
+    mode.querySelector('option[value="web"]').disabled = false;
     if (get('rwe-mode') === 'web') mode.value = 'web';
     if (mode.value === 'web') selectMode();
-    else note.textContent = 'Choose live search for examples beyond the reference collection.';
+    else note.textContent = mode.value === 'history' ? 'Search cases previously found by students and teachers.' : 'Choose live search for examples beyond the reference collection.';
   }
 
   selectMode();

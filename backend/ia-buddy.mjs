@@ -105,3 +105,28 @@ export function validateIaArticles(choice, sources, window, unit) {
   const empty = articles.length ? '' : 'No matching article links were found. Try a wider policy, country or topic.';
   return { articles, limitations: [answer.limitations.trim().slice(0, 1500), filtered, unverified, empty].filter(Boolean).join(' ') };
 }
+
+export async function verifyIaArticleLinks(result, fetcher = fetch) {
+  const checks = await Promise.all(result.articles.map(async article => {
+    const originalHost = new URL(article.url).hostname.replace(/^www\./, '').toLowerCase();
+    for (const method of ['HEAD', 'GET']) {
+      try {
+        const response = await fetcher(article.url, { method, redirect: 'follow', signal: AbortSignal.timeout(9000) });
+        const finalUrl = publicUrl(response.url || article.url);
+        const finalHost = finalUrl && new URL(finalUrl).hostname.replace(/^www\./, '').toLowerCase();
+        const finalPath = finalUrl && new URL(finalUrl).pathname;
+        if (response.ok && finalHost === originalHost && finalPath && finalPath !== '/') {
+          await response.body?.cancel();
+          return { ...article, url: finalUrl, linkBasis: 'reachable_article' };
+        }
+        await response.body?.cancel();
+      } catch { /* A failed HEAD may still allow GET. */ }
+    }
+    return null;
+  }));
+  const articles = checks.filter(Boolean);
+  const removed = result.articles.length - articles.length;
+  return { ...result, articles, limitations: [result.limitations,
+    removed ? `${removed} article link${removed === 1 ? ' was' : 's were'} removed because the article page could not be opened.` : '',
+    !articles.length ? 'No working article links were confirmed. Try another topic or date.' : ''].filter(Boolean).join(' ') };
+}

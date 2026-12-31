@@ -1,7 +1,7 @@
 const defaultOrigin = 'https://andrewcraigbeijing.github.io';
 const routes = new Set(['/policy-dojo', '/functions/v1/policy-dojo']);
 const knownUnits = ['Micro', 'Macro', 'Global'];
-const questionPrefix = 'Using the information provided, recommend a policy to ';
+const questionPrefix = 'Using the information provided and your knowledge of economics, recommend a policy to ';
 
 function clean(value, max) {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
@@ -10,14 +10,22 @@ function cleanUnits(value) {
   const units = Array.isArray(value?.units) ? value.units : [value?.unit];
   return knownUnits.filter(unit => units.includes(unit));
 }
+function policyQuestion(raw) {
+  const objective = clean(raw, 400).replace(/^.*?recommend a policy to\s+/i, '')
+    .replace(/\s*(?:,?\s+and\s+justify|,?\s+justify|,?\s+compare\s+(?:your\s+)?(?:choice|policy)|,?\s+evaluate\s+your\s+choice|\s+against\s+at\s+least\s+one\s+alternative).*$/i, '')
+    .replace(/[.\s]+$/, '');
+  return objective ? questionPrefix + objective + '.' : '';
+}
 function validCase(value, rich = false) {
   if (!value || typeof value !== 'object') return null;
   const units = cleanUnits(value);
   const title = clean(value.title, 100);
-  const question = clean(value.question, 240);
+  const question = policyQuestion(value.question);
   const paragraphs = Array.isArray(value.paragraphs) ? value.paragraphs.slice(0, 3).map(p => clean(p, 700)).filter(Boolean) : [];
   const context = clean(value.context, 2200) || paragraphs.join('\n\n');
   const evidence = Array.isArray(value.evidence) ? value.evidence.slice(0, 8).map(item => clean(item, 240)).filter(Boolean) : [];
+  const unitEvidence = Object.fromEntries(units.map(unit => [unit,
+    Array.isArray(value.unitEvidence?.[unit]) ? value.unitEvidence[unit].slice(0, 3).map(item => clean(item, 240)).filter(Boolean) : []]));
   const tables = Array.isArray(value.tables) ? value.tables.slice(0, 2).map(table => {
     const heading = clean(table?.title, 100);
     const columns = Array.isArray(table?.columns) ? table.columns.slice(0, 4).map(v => clean(v, 50)) : [];
@@ -32,8 +40,10 @@ function validCase(value, rich = false) {
   } : null;
   const validDiagram = diagram && diagram.title && diagram.labels.length >= 2 && diagram.labels.length === diagram.values.length && diagram.values.every(v => Number.isFinite(v) && v >= 0 && v <= 1000000);
   if (!units.length || !title || !context || !question || evidence.length < 3) return null;
-  if (rich && (paragraphs.length !== 3 || tables.length !== 2 || !validDiagram || evidence.length < 4 || !question.startsWith(questionPrefix))) return null;
+  if (rich && (paragraphs.length !== 3 || tables.length !== 2 || !validDiagram || evidence.length < 4 ||
+    units.some(unit => !unitEvidence[unit].length) || /\b(?:tax|tariff|subsidy|subsidies|price ceiling|price floor|interest rate|public investment|cash transfer)\b/i.test(title))) return null;
   return { title, unit: units[0], units, context, question, evidence,
+    ...(rich ? { unitEvidence } : {}),
     ...(paragraphs.length ? { paragraphs } : {}), ...(tables.length ? { tables } : {}),
     ...(validDiagram ? { diagram } : {}), kind: rich ? 'generated' : clean(value.kind, 30) || 'practice',
     source: rich ? 'AI-generated fictional practice case' : clean(value.source, 150) };
@@ -42,7 +52,7 @@ function completionMessages(body) {
   if (body.action === 'generate') {
     const units = cleanUnits(body);
     if (!units.length || (Array.isArray(body.units) && (body.units.length !== units.length || body.units.length > 3))) return null;
-    return [{ role: 'system', content: `Create an original FICTIONAL economics case for a policy recommendation exercise. Never reproduce a past paper question or claim invented figures are real. Return ONLY JSON with title, units, paragraphs, tables, diagram, evidence, question. units must contain every selected unit. Write exactly THREE informative paragraphs (50-80 words each) with a specific place, policy problem, institutions, stakeholders, tradeoffs and constraints. Write exactly TWO data tables, each with title, columns (2-4 headings), rows (at least 3 rows of short strings). Include ONE diagram as data: {title,unit,labels:[2-5 short category labels],values:[matching nonnegative numbers]}; choose a simple meaningful bar chart whose figures match the case. Include 4-6 exact case facts in evidence. The question must start exactly "${questionPrefix}" and finish with a clear objective. Ensure all figures are internally consistent and enough evidence supports three distinct arguments and one limitation.` },
+    return [{ role: 'system', content: `Create an original FICTIONAL economics case for a policy recommendation exercise. Never reproduce a past paper question or claim invented figures are real. Return ONLY JSON with title, units, paragraphs, tables, diagram, evidence, unitEvidence, question. units must contain every selected unit. Write exactly THREE informative paragraphs (50-80 words each) with a specific place, policy problem, institutions, stakeholders, tradeoffs and constraints. Do not name, recommend or hint at a possible solution in the title or case text. Describe existing measures only when necessary as historical facts; do not list policy options. Give students enough clues to identify a policy themselves. For EVERY selected unit, include a distinct economic issue and usable numerical or qualitative evidence in the paragraphs or tables, and repeat 1-3 specific facts under unitEvidence[unit]. For a Micro + Macro case, the market-level mechanism and economy-wide mechanism must both matter; adding unit labels alone is insufficient. Write exactly TWO data tables, each with title, columns (2-4 headings), rows (at least 3 rows of short strings). Include ONE diagram as data: {title,unit,labels:[2-5 short category labels],values:[matching nonnegative numbers]}; choose a simple meaningful bar chart whose figures match the case. Include 4-6 exact case facts in evidence. The question must start exactly "${questionPrefix}" and finish with a clear objective. NEVER ask for a comparison with an alternative policy, justification against another policy, or any second task. Ensure all figures are internally consistent and enough evidence supports three distinct arguments and one limitation.` },
       { role: 'user', content: JSON.stringify({ selectedUnits: units, task: 'Create a connected case across these units.' }) }];
   }
   const caseData = validCase(body.case);

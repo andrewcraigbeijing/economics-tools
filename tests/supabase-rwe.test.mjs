@@ -54,7 +54,8 @@ test('Active teachers can search without a class code and receive only confirmed
   assert.equal(response.status, 200);
   assert.equal(calls[0], teacherLookup + teacherHash + "&limit=1");
   assert.match(calls[1], /econ_reserve_rwe_search$/);
-  assert.equal(calls.length, 3);
+  assert.equal(calls.length, 4);
+  assert.match(calls[3], /econ_rwe_searches$/);
   const result = await response.json();
   assert.equal(result.method, 'deepseek_web_search');
   assert.deepEqual(result.examples[0].sources, [{ title: 'Research article', url: source }]);
@@ -64,6 +65,7 @@ test('Response-level web citations support a broad economics topic without trust
   const handler = createSupabaseRweHandler(config, { fetch: async (url, options) => {
     if (url.startsWith(teacherLookup)) return Response.json([{ id: 'teacher-1' }]);
     if (url.endsWith('/rpc/econ_reserve_rwe_search')) return Response.json(true);
+    if (url.endsWith('/econ_rwe_searches')) return Response.json(null);
     const body = JSON.parse(options.body);
     assert.match(body.messages[0].content, /broad concept rather than a named event/);
     assert.equal(JSON.parse(body.messages[1].content).studentRequest, 'Find an example of a sugary drinks tax.');
@@ -81,8 +83,8 @@ test('Response-level web citations support a broad economics topic without trust
   assert.deepEqual(result.examples[0].sources, [{ title: 'Original policy report', url: source }]);
 });
 
-test('RWE suggestions without provider citations remain visible but are clearly unverified', async () => {
-  const handler = createSupabaseRweHandler(config, { fetch: async (url) => {
+test('RWE cases without provider citations are rejected instead of shown with invented links', async () => {
+  const handler = createSupabaseRweHandler(config, { fetch: async url => {
     if (url.startsWith(teacherLookup)) return Response.json([{ id: 'teacher-1' }]);
     if (url.endsWith('/rpc/econ_reserve_rwe_search')) return Response.json(true);
     return Response.json({ choices: [{ finish_reason: 'stop', message: {
@@ -90,26 +92,24 @@ test('RWE suggestions without provider citations remain visible but are clearly 
     } }] });
   } });
   const response = await handler(request());
-  assert.equal(response.status, 200);
-  const result = await response.json();
-  assert.equal(result.examples.length, 1);
-  assert.deepEqual(result.examples[0].sources, []);
-  assert.match(result.limitations, /no verified source link/i);
-  assert.ok(!JSON.stringify(result).includes('made-up.example.org'));
+  assert.equal(response.status, 502);
+  assert.match((await response.json()).error, /linked web search sources/i);
 });
 
-test('RWE suggestions may omit the source list entirely', async () => {
-  const { sources: _sources, ...unlinked } = example;
-  const handler = createSupabaseRweHandler(config, { fetch: async url => {
+test('A zero-result search is saved for everyone to find later', async () => {
+  let saved;
+  const handler = createSupabaseRweHandler(config, { fetch: async (url, options) => {
     if (url.startsWith(teacherLookup)) return Response.json([{ id: 'teacher-1' }]);
     if (url.endsWith('/rpc/econ_reserve_rwe_search')) return Response.json(true);
+    if (url.endsWith('/econ_rwe_searches')) { saved = JSON.parse(options.body); return Response.json(null); }
     return Response.json({ choices: [{ finish_reason: 'stop', message: {
-      content: JSON.stringify({ examples: [unlinked], limitations: '' })
+      content: JSON.stringify({ examples: [], limitations: 'Nothing relevant found.' })
     } }] });
   } });
   const response = await handler(request());
   assert.equal(response.status, 200);
-  assert.deepEqual((await response.json()).examples[0].sources, []);
+  assert.deepEqual(saved.examples, []);
+  assert.equal(saved.query, 'Find an example of a sugary drinks tax.');
 });
 
 test('Guests, invalid keys, unrelated websites and exhausted quotas stop before paid search', async () => {
@@ -167,6 +167,7 @@ test('IA Buddy shares teacher access and quota and keeps only cited articles wit
     calls.push(url);
     if (url.startsWith(teacherLookup)) return Response.json([{ id: 'teacher-1' }]);
     if (url.endsWith('/rpc/econ_reserve_rwe_search')) return Response.json(true);
+    if (url === source) return new Response('', { status: 200 });
     assert.equal(url, 'https://api.deepseek.com/chat/completions');
     const prompt = JSON.parse(JSON.parse(options.body).messages[1].content);
     assert.deepEqual(prompt.publicationWindow, { from: '2025-12-11', to: '2026-12-11' });
@@ -188,8 +189,8 @@ test('IA Buddy shares teacher access and quota and keeps only cited articles wit
   assert.equal(calls.length, 1);
   const response = await search(teacherKey, '2026-12-11');
   assert.equal(response.status, 200);
-  assert.equal(calls.length, 4);
-  assert.deepEqual((await response.json()).articles, [{ ...articles[0], title: 'Original news article', linkBasis: 'search_citation' }]);
+  assert.equal(calls.length, 5);
+  assert.deepEqual((await response.json()).articles, [{ ...articles[0], title: 'Original news article', linkBasis: 'reachable_article' }]);
 });
 
 test('IA Buddy searches established outlets and labels an uncited outlet link as an AI suggestion', async () => {
@@ -206,6 +207,7 @@ test('IA Buddy searches established outlets and labels an uncited outlet link as
   const handler = createSupabaseRweHandler(config, { fetch: async (url, options) => {
     if (url.startsWith(teacherLookup)) return Response.json([{ id: 'teacher-1' }]);
     if (url.endsWith('/rpc/econ_reserve_rwe_search')) return Response.json(true);
+    if (url === reuters) return new Response('', { status: 200 });
     const body = JSON.parse(options.body);
     assert.match(body.messages[0].content, /Reuters, AP News, BBC News/);
     assert.match(body.messages[0].content, /site-specific searches/);
@@ -222,7 +224,7 @@ test('IA Buddy searches established outlets and labels an uncited outlet link as
   assert.equal(result.articles.length, 1);
   assert.equal(result.articles[0].url, reuters);
   assert.equal(result.articles[0].publisher, 'Reuters');
-  assert.equal(result.articles[0].linkBasis, 'ai_suggestion');
+  assert.equal(result.articles[0].linkBasis, 'reachable_article');
   assert.match(result.limitations, /confirm the article exists/i);
 });
 
@@ -248,4 +250,36 @@ test('IA Buddy rejects macro stories when Micro is selected', async () => {
   assert.equal(result.articles.length, 1);
   assert.equal(result.articles[0].market, 'Sugary drinks in Mexico');
   assert.match(result.limitations, /removed/i);
+});
+
+test('Shared RWE search history is publicly readable, filtered and protected by origin', async () => {
+  const calls = [];
+  const handler = createSupabaseRweHandler(config, { fetch: async (url, options) => {
+    calls.push({ url, options });
+    if (url.includes('/econ_rwe_searches?')) return Response.json([{ id: 'search-1', query: 'Carbon tax in Sweden', course_level: 'SL', examples: [], limitations: '', created_at: '2026-12-30T00:00:00Z' }]);
+    throw Error('Unexpected request');
+  } });
+  const response = await handler(new Request(endpoint + '/archive?q=carbon%20tax', { headers: { Origin: origin } }));
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).searches[0].id, 'search-1');
+  assert.match(calls[0].url, /query\.ilike\.\*carbon%20tax\*/);
+  assert.equal((await handler(new Request(endpoint + '/archive', { headers: { Origin: 'https://other.example' } }))).status, 403);
+  assert.equal(calls.length, 1);
+});
+
+test('A missing history table does not hide otherwise usable live search results', async () => {
+  const handler = createSupabaseRweHandler(config, { fetch: async url => {
+    if (url.startsWith(teacherLookup)) return Response.json([{ id: 'teacher-1' }]);
+    if (url.endsWith('/rpc/econ_reserve_rwe_search')) return Response.json(true);
+    if (url.endsWith('/econ_rwe_searches')) return Response.json({ message: 'table missing' }, { status: 404 });
+    return Response.json({ choices: [{ finish_reason: 'stop', message: {
+      content: JSON.stringify({ examples: [example], limitations: '' }),
+      annotations: [{ type: 'url_citation', url_citation: { title: 'Research article', url: source } }]
+    } }] });
+  } });
+  const response = await handler(request());
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.examples.length, 1);
+  assert.match(body.saveWarning, /could not be added/i);
 });

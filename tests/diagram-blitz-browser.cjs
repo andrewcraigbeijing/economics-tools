@@ -1,0 +1,26 @@
+const { chromium } = require('playwright');
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium', args: ['--no-sandbox'] });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const errors = []; page.on('pageerror', error => errors.push(error.message));
+  const base = process.env.ECON_TEST_URL || 'http://127.0.0.1:3000';
+  await page.goto(base + '/#play');
+  if (await page.locator('.study-tool-grid a[href="#diagram-blitz"]').count() !== 1) throw Error('Blitz missing from Play menu');
+  if (await page.locator('.study-tool-grid .arrow').count()) throw Error('Old menu arrows remain');
+  await page.locator('a[href="#diagram-blitz"]').last().click();
+  await page.locator('[data-blitz-unit="4"]').click();
+  await page.locator('.diagram-blitz-options button').first().waitFor();
+  if (await page.locator('.diagram-blitz-options button').count() !== 3) throw Error('Expected three choices');
+  if (await page.locator('.diagram-blitz-figure svg').count() !== 1) throw Error('Large diagram missing');
+  await page.locator('.diagram-blitz-options button').first().click();
+  if (!(await page.locator('#blitz-result').innerText())) throw Error('Feedback missing');
+  await page.locator('#blitz-next').click();
+  if (await page.locator('#blitz-time').innerText() !== '10') throw Error('Timer did not reset');
+  await page.goto(base + '/#diagram-blitz');
+  if (await page.getByRole('heading', { name: 'Diagram Blitz' }).count() !== 1) throw Error('Direct Blitz link failed');
+  await page.goto(base + '/#learn');
+  if (await page.locator('.study-tool-grid a[href="#diagram-quiz"]').count() !== 1) throw Error('Quiz missing from Learn menu');
+  if (errors.length) throw Error(errors.join('\n'));
+  await browser.close();
+  console.log('PASS: menu, Diagram Blitz timer and three choices, Learn grouping.');
+})().catch(error => { console.error(error); process.exit(1); });

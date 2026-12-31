@@ -7,8 +7,14 @@ on:
       - 'backend/core.mjs'
       - 'backend/ia-buddy.mjs'
       - 'backend/supabase-rwe.mjs'
+      - 'supabase/migrations/202612310001_rwe_searches.sql'
       - 'supabase/functions/rwe/**'
   workflow_dispatch:
+    inputs:
+      apply_migration:
+        description: Apply the shared search history migration (requires database_read and database_write token permissions)
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -19,6 +25,26 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 3.8.0
+      - name: Apply shared RWE search history migration
+        if: ${{ inputs.apply_migration }}
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          jq -Rs '{query: .}' supabase/migrations/202612310001_rwe_searches.sql > /tmp/rwe-history-migration.json
+          status=$(curl --silent --show-error --max-time 45 \
+            -X POST \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            -H 'Content-Type: application/json' \
+            --data-binary @/tmp/rwe-history-migration.json \
+            --output /tmp/rwe-history-migration-result.json \
+            --write-out '%{http_code}' \
+            https://api.supabase.com/v1/projects/fvylqvrcgtqoqdyenjce/database/query)
+          if [ "$status" != 200 ]; then
+            message=$(jq -r '.message // .error // "Unknown migration error"' /tmp/rwe-history-migration-result.json 2>/dev/null | head -c 300)
+            echo "::error::Supabase migration returned HTTP $status: $message"
+            exit 1
+          fi
+          jq -e 'if type == "object" and has("error") then false else true end' /tmp/rwe-history-migration-result.json > /dev/null
       - name: Deploy RWE Genie search function
         run: supabase functions deploy rwe --remote=fvylqvrcgtqoqdyenjce --no-verify-jwt --yes
         env:

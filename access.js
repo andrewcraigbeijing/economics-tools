@@ -100,7 +100,8 @@ const studyAreas = new Map([
     description: 'Practise concepts and diagrams with flashcards.',
     tools: [
       ['#flashcards', 'Vocabulary flashcards', 'Recall definitions from Micro, Macro and Global economics.'],
-      ['#diagram-flashcards', 'Diagram flashcards', 'Identify diagrams from your economics reference PDF.']
+      ['#diagram-flashcards', 'Diagram flashcards', 'Identify diagrams from your economics reference PDF.'],
+      ['#diagram-quiz', 'Diagram Quiz', 'Draw a requested diagram and get AI feedback on your economics and labels.']
     ]
   }],
   ['explore', {
@@ -129,9 +130,10 @@ const studyAreas = new Map([
     title: 'Play',
     description: 'Try an economics game.',
     tools: [
-      ['#econostan', 'Development Doctors', 'Guide a fictional country through 10 years of development policies, advice and events.'],
+      ['#econostan', 'Development Doctors', 'Lead Econostan to a brighter future by choosing policies that support growth and development.'],
       ['#policy-dojo', 'Policy Dojo', 'Recommend a policy and defend it with case evidence in an AI debate.'],
-      ['https://be-the-banker-test.racingrobin20.chatgpt.site/', 'Be the Banker', 'Open the banking simulation.']
+      ['#diagram-blitz', 'Diagram Blitz', 'Identify economics diagrams in 10 seconds with three answer choices.'],
+      ['https://be-the-banker-test.racingrobin20.chatgpt.site/', 'Be the Banker', 'Deftly guide the economy through turbulent times using monetary policy.']
     ]
   }]
 ]);
@@ -163,7 +165,7 @@ function studyAreaPage(area) {
           <a class="card library-tool" href="${url}"${url.startsWith('#') ? '' : ' target="_blank" rel="noopener noreferrer"'}>
             <span class="library-tool-number" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span>
             <span class="library-tool-copy"><h2>${title}</h2><p>${description}</p></span>
-            <span class="arrow" aria-hidden="true">→</span>
+
           </a>`).join('')}
         </div>
       </div>
