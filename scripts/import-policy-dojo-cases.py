@@ -21,6 +21,27 @@ FIGURE_NOTES = [
 ]
 
 
+def independent_passage(text: str) -> str:
+    """Leave table and figure observations for students to make themselves."""
+    sentences = re.split(r"(?<=[.!?])\s+(?=[A-Z])", text)
+    sentences = [sentence for sentence in sentences if not re.search(r"\b(?:Table|Figure)\s+\d+\b", sentence)]
+    passage = " ".join(sentences)
+    passage = passage.replace(
+        "Marine scientists say warmer water has also affected the reef, so the figure alone does not show how much damage was caused by tourists.",
+        "Marine scientists say warmer water has also affected the reef, making the causes of the damage difficult to isolate.",
+    ).replace(
+        "Other factors may also affect the difference.",
+        "Other factors may also affect local health outcomes.",
+    ).replace(
+        "Local firms also report delays in securing visas for business visitors and conference groups.",
+        "Hotels have reduced hiring. Local firms also report delays in securing visas for business visitors and conference groups.",
+    ).replace(
+        "Workers in industrial towns are often reluctant to move because housing elsewhere is expensive.",
+        "Workers in industrial towns are often reluctant to move because housing elsewhere is expensive. A retraining pilot reaches only a small number of people who have lost jobs.",
+    )
+    return passage.strip()
+
+
 def main(source: Path, destination: Path, image_dir: Path) -> None:
     document = Document(source)
     headings = [i for i, paragraph in enumerate(document.paragraphs) if paragraph.style.name == "Heading 1"]
@@ -35,7 +56,7 @@ def main(source: Path, destination: Path, image_dir: Path) -> None:
         title = re.sub(r"^\d+\.\s*", "", paragraphs[0].text.strip())
         coverage = paragraphs[1].text.lower()
         units = [unit for unit, keyword in (("Micro", "microeconomics"), ("Macro", "macroeconomics"), ("Global", "global economics")) if keyword in coverage]
-        case_text = [p.text.strip() for p in paragraphs if p.style.name == "Normal" and p.text.strip() and not re.match(r"^(?:Table|Figure) \d+:|^Policy recommendation question", p.text)]
+        case_text = [independent_passage(p.text.strip()) for p in paragraphs if p.style.name == "Normal" and p.text.strip() and not re.match(r"^(?:Table|Figure) \d+:|^Policy recommendation question", p.text)]
         if len(case_text) != 4 or not units:
             raise ValueError(f"Unexpected paragraphs or units for {title}")
         raw_question = next(p.text.split("\n", 1)[1].strip() for p in paragraphs if p.text.startswith("Policy recommendation question"))

@@ -90,6 +90,30 @@ test('archive is publicly readable and paginated, but cross-origin reads are blo
   assert.equal((await handler(new Request('https://project.supabase.co/functions/v1/policy-dojo/cases',{headers:{Origin:'https://other.example'}}))).status,403);
 });
 
+test('generated cases remain available in the shared archive on a later request', async () => {
+  const saved = [];
+  const fetcher = async (url, options = {}) => {
+    if (url.includes('econ_policy_dojo_cases?select=id&limit=1')) return Response.json([]);
+    if (url.includes('/rpc/')) return Response.json(true);
+    if (url.includes('api.deepseek.com')) return Response.json({ choices: [{ message: { content: JSON.stringify(generated) } }] });
+    if (url.includes('econ_policy_dojo_cases?select=id,created_at') && options.method === 'POST') {
+      saved.push(JSON.parse(options.body).case_data);
+      return Response.json([{ id: 'saved-case', created_at: '2027-01-01T00:00:00Z' }]);
+    }
+    if (url.includes('econ_policy_dojo_cases?select=id,created_at,case_data')) {
+      return Response.json(saved.map(case_data => ({ id: 'saved-case', created_at: '2027-01-01T00:00:00Z', case_data })));
+    }
+    throw Error('Unexpected fetch: ' + url);
+  };
+  const handler = createPolicyDojoHandler(config, { fetch: fetcher });
+  assert.equal((await handler(request({ action: 'generate', units: ['Micro', 'Macro'] }, access))).status, 200);
+  const archive = await handler(new Request('https://project.supabase.co/functions/v1/policy-dojo/cases?offset=0', { headers: { Origin: origin } }));
+  assert.equal(archive.status, 200);
+  const result = await archive.json();
+  assert.equal(result.cases[0].id, 'saved-case');
+  assert.equal(result.cases[0].case.title, generated.title);
+});
+
 test('teacher case collection contains only thirty complete one-goal cases', () => {
   const sandbox = { window: {} };
   vm.runInNewContext(readFileSync(new URL('../policy-dojo-cases.js', import.meta.url), 'utf8'), sandbox);
@@ -99,6 +123,7 @@ test('teacher case collection contains only thirty complete one-goal cases', () 
   for (const item of cases) {
     assert.equal(item.paragraphs.length, 4, item.title);
     assert.equal(item.tables.length, 2, item.title);
+    assert.doesNotMatch(item.paragraphs.join(' '), /\b(?:table|figure|chart|diagram)\s*\d+\b/i, item.title);
     assert.match(item.question, /^Using the information provided and your knowledge of economics, recommend a policy to (?:reduce|increase|improve|limit|protect)/i);
     assert.doesNotMatch(item.question, /justify|compare|while|and (?:reduce|increase|improve)/i);
   }
@@ -127,6 +152,17 @@ test('generation rejects a question with two goals', async () => {
   const handler = createPolicyDojoHandler(config, { fetch: fetcher });
   assert.equal((await handler(request({ action: 'generate', units: ['Micro', 'Macro'] }, access))).status, 502);
   assert.equal(saved, false);
+});
+
+test('generation rejects passages that explicitly point to a table', async () => {
+  const fetcher = async url => {
+    if (url.includes('econ_policy_dojo_cases?select=id&limit=1')) return Response.json([]);
+    if (url.includes('/rpc/')) return Response.json(true);
+    if (url.includes('api.deepseek.com')) return Response.json({ choices: [{ message: { content: JSON.stringify({ ...generated, paragraphs: ['Table 1 shows rising car travel.', ...generated.paragraphs.slice(1)] }) } }] });
+    throw Error('A case with a table reference must not be saved');
+  };
+  const handler = createPolicyDojoHandler(config, { fetch: fetcher });
+  assert.equal((await handler(request({ action: 'generate', units: ['Micro', 'Macro'] }, access))).status, 502);
 });
 
 test('summary requires four accepted stages and returns organized sections',async()=>{

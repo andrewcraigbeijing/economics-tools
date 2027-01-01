@@ -10,8 +10,8 @@ window.ECON_POLICY_CASES = [
     "source": "Teacher-provided Thirty Paper 3 policy case studies · fictional",
     "paragraphs": [
       "Grenvale's only piped-water company, ClearFlow, owns the reservoirs and distribution network. Building a second network would be costly, so most households have no alternative supplier. The utility regulator permits ClearFlow to recover its costs through household bills. Several outer districts remain unconnected, and residents there buy water from delivery trucks at higher prices.",
-      "ClearFlow's network has expanded, but ageing pipes now lose more water before it reaches customers (Table 1). The company says that replacing pipes would cost 90 million local currency units (LCU). It has requested permission to raise monthly charges to finance the work. Consumer groups argue that its existing bills are already too high for some households.",
-      "Households without piped water spend more time collecting or storing it. Some use less water for washing, which can increase health risks for other residents. Table 2 compares access and spending across income groups. ClearFlow says it could connect another 12,000 households over three years if the government paid part of the connection cost.",
+      "The company says that replacing pipes would cost 90 million local currency units (LCU). It has requested permission to raise monthly charges to finance the work. Consumer groups argue that its existing bills are already too high for some households.",
+      "Households without piped water spend more time collecting or storing it. Some use less water for washing, which can increase health risks for other residents. ClearFlow says it could connect another 12,000 households over three years if the government paid part of the connection cost.",
       "The regulator is considering a price cap, a subsidy for new connections, and a requirement to repair leaks. A tighter price cap might make bills affordable but leave the company with less money for investment. A connection subsidy would use public funds, and its effect would depend on whether the new households also receive a reliable supply."
     ],
     "tables": [
@@ -101,9 +101,9 @@ window.ECON_POLICY_CASES = [
     "source": "Teacher-provided Thirty Paper 3 policy case studies · fictional",
     "paragraphs": [
       "Selda's inflation rate has risen well above the central bank's 3% target. Higher imported energy prices initially raised production and transport costs. More recently, businesses have also reported stronger domestic spending and wage demands as workers try to recover lost purchasing power. Households expect prices to keep rising over the next year.",
-      "The central bank has increased its policy interest rate from 3% to 6%, but inflation remains high (Table 1). Many homeowners have variable-rate mortgages, while firms borrow to finance machinery. Further rate increases could reduce spending, though they might also delay investment and weaken employment.",
+      "Many homeowners have variable-rate mortgages, while firms borrow to finance machinery. Further rate increases could reduce spending, though they might also delay investment and weaken employment.",
       "Selda's government has proposed temporary energy-bill support for households. It could also reduce spending elsewhere, raise taxes, or invest in ports and electricity supply to ease production bottlenecks. Improvements to infrastructure would take time. The finance ministry estimates that broad energy-bill support would cost 1.2% of GDP in its first year.",
-      "The government and central bank disagree about the main source of persistent inflation. The central bank points to rising core inflation, which excludes food and energy, as evidence of domestic pressure. Ministers argue that weak growth and unemployment make a sharp reduction in aggregate demand risky. Table 2 shows both sources of price pressure."
+      "The government and central bank disagree about the main source of persistent inflation. The central bank points to rising core inflation, which excludes food and energy, as evidence of domestic pressure. Ministers argue that weak growth and unemployment make a sharp reduction in aggregate demand risky."
     ],
     "tables": [
       {
@@ -197,9 +197,9 @@ window.ECON_POLICY_CASES = [
     "source": "Teacher-provided Thirty Paper 3 policy case studies · fictional",
     "paragraphs": [
       "Avara exports most of its cocoa as unprocessed beans. The crop provides income for small farms, but the value of bean exports has fallen as the world price has declined. Exporters want to earn more by selling cocoa butter and powder. A few factories have opened, though they must import much of their processing equipment.",
-      "Avara sells most of its cocoa to Terevia. Terevia charges no tariff on beans but applies a higher tariff to processed cocoa (Table 2). Importers there also require costly product certification. Other markets charge lower tariffs on processed products but currently buy much smaller quantities from Avara.",
+      "Avara sells most of its cocoa to Terevia. Importers there also require costly product certification. Other markets charge lower tariffs on processed products but currently buy much smaller quantities from Avara.",
       "The government could negotiate better access to Terevia, assist exporters with certification, or support factories that process beans before export. Factory support could expand Avara's share of the value added, but it would use public funds and might favour larger firms over small growers. Access to other markets would also require reliable transport and contracts.",
-      "Farmers worry that a shift towards processing could reduce the number of firms competing to buy their beans. Exporters argue that new buyers would raise demand for locally grown cocoa. Table 1 shows that processed exports have grown, but not enough to offset the fall in earnings from raw beans."
+      "Farmers worry that a shift towards processing could reduce the number of firms competing to buy their beans. Exporters argue that new buyers would raise demand for locally grown cocoa."
     ],
     "tables": [
       {
@@ -283,10 +283,10 @@ window.ECON_POLICY_CASES = [
     "kind": "teacher-case",
     "source": "Teacher-provided Thirty Paper 3 policy case studies · fictional",
     "paragraphs": [
-      "The city of Lark contains a growing share of Fenwick's jobs, but construction of rental homes has slowed. Vacant apartments are scarce, and rents have risen faster than wages (Table 1). Employers report that some applicants turn down jobs because they cannot afford to live near work.",
+      "The city of Lark contains a growing share of Fenwick's jobs, but construction of rental homes has slowed. Employers report that some applicants turn down jobs because they cannot afford to live near work.",
       "Land around rail stations is reserved mainly for low-density housing. Builders say that relaxing these restrictions would allow more apartments to be completed, although neighbours fear crowding. A proposed rent ceiling would hold existing rents down. Landlords warn that they might delay repairs or withdraw apartments if the ceiling is set below the market rent.",
       "The government could instead offer construction grants for affordable rental homes. A programme to build 8,000 apartments is estimated to cost 240 million local currency units (LCU) over three years. It would create construction jobs, but demand for materials and workers might also raise costs while homes are being built.",
-      "Fenwick's overall economy has slowed and unemployment has risen (Table 2). Ministers want a policy that improves housing access without adding too much to the budget deficit. Building new homes would take time, while households struggling with current rents need help sooner."
+      "Ministers want a policy that improves housing access without adding too much to the budget deficit. Building new homes would take time, while households struggling with current rents need help sooner."
     ],
     "tables": [
       {
@@ -380,8 +380,8 @@ window.ECON_POLICY_CASES = [
     "kind": "teacher-case",
     "source": "Teacher-provided Thirty Paper 3 policy case studies · fictional",
     "paragraphs": [
-      "Fishing boats in Peloran share access to a coastal fish stock. Each boat gains from landing more fish, but catches by one boat leave fewer fish to reproduce and fewer for other boats. Marine scientists estimate that the stock has declined even as the annual catch has risen (Table 1).",
-      "Foreign demand has raised the export price of Peloran's fish. Exporters buy a large share of the catch, and coastal households now pay more for fish (Table 2). Fishing supports jobs in ports and processing plants, so a sharp reduction in permitted catches could lower income in the short run.",
+      "Fishing boats in Peloran share access to a coastal fish stock. Each boat gains from landing more fish, but catches by one boat leave fewer fish to reproduce and fewer for other boats.",
+      "Foreign demand has raised the export price of Peloran's fish. Fishing supports jobs in ports and processing plants, so a sharp reduction in permitted catches could lower income in the short run.",
       "The government is considering annual catch quotas, a protected breeding area, and a landing tax. Quotas would need effective monitoring, but the number of patrol days has fallen. A landing tax could discourage fishing and fund enforcement, though fishers might try to sell catches without reporting them.",
       "Neighbouring countries' boats also fish near Peloran's maritime border. Peloran can regulate boats in its own waters but would need cooperation to monitor catches that cross borders. Scientists say that allowing fish to reproduce could support larger future catches, although they cannot say exactly how quickly the stock would recover."
     ],
@@ -473,9 +473,9 @@ window.ECON_POLICY_CASES = [
     "source": "Teacher-provided Thirty Paper 3 policy case studies · fictional",
     "paragraphs": [
       "Damera has recorded a current account deficit for several years. Its currency has depreciated against the US dollar, making imported fuel and machinery more expensive. Exporters receive more local currency for each dollar of sales, but some factories rely on imported parts and have raised their prices.",
-      "The value of exports has increased, yet imports have risen faster (Table 1). Large domestic projects have required imported equipment, while households continue to buy foreign consumer goods. The central bank has raised interest rates to reduce inflation and support the currency, but firms say higher borrowing costs are delaying investment.",
+      "Large domestic projects have required imported equipment, while households continue to buy foreign consumer goods. The central bank has raised interest rates to reduce inflation and support the currency, but firms say higher borrowing costs are delaying investment.",
       "The government is considering a tariff on consumer imports, tax incentives for exporters, and improvements to ports and worker training. A tariff might cut imports but raise household prices and invite retaliation. Investment in skills and transport could improve competitiveness over time, though it would require spending before export earnings rise.",
-      "Unemployment has increased as output growth has weakened (Table 2). The finance ministry wants to reduce the external deficit without a prolonged fall in employment. Economists disagree on how much the weaker currency will help, because demand for Damera's exports may respond slowly and some firms cannot quickly replace imported inputs."
+      "The finance ministry wants to reduce the external deficit without a prolonged fall in employment. Economists disagree on how much the weaker currency will help, because demand for Damera's exports may respond slowly and some firms cannot quickly replace imported inputs."
     ],
     "tables": [
       {
@@ -570,9 +570,9 @@ window.ECON_POLICY_CASES = [
     "kind": "teacher-case",
     "source": "Teacher-provided Thirty Paper 3 policy case studies · fictional",
     "paragraphs": [
-      "Kivara generates most electricity from coal and imported natural gas. Power stations sell electricity to the national grid, but the price households pay does not include the full cost of local air pollution. Solar electricity generation has grown, though some output cannot be used because transmission lines have insufficient capacity (Table 1).",
+      "Kivara generates most electricity from coal and imported natural gas. Power stations sell electricity to the national grid, but the price households pay does not include the full cost of local air pollution.",
       "The government wants more renewable electricity to reduce pollution and dependence on imported fuel. It could subsidize solar generation, charge power stations for emissions, or expand the transmission grid. An emissions charge would raise costs for coal generators, while a solar subsidy might achieve little if the grid cannot carry additional power.",
-      "Imported fuel has become more expensive and electricity prices have risen. Kivara also imports most solar panels and grid equipment. New investment could initially increase imports and government spending, although lower fuel purchases might improve the external balance over time (Table 2).",
+      "Imported fuel has become more expensive and electricity prices have risen. Kivara also imports most solar panels and grid equipment.",
       "A proposed grid upgrade would cost 300 million local currency units (LCU) over four years. The finance ministry is concerned about the budget deficit and inflation. Manufacturers, however, report that unreliable electricity raises their costs and limits production. The timing of investment and the effect on household bills matter to the government's decision."
     ],
     "tables": [
@@ -666,8 +666,8 @@ window.ECON_POLICY_CASES = [
     "kind": "teacher-case",
     "source": "Teacher-provided Thirty Paper 3 policy case studies · fictional",
     "paragraphs": [
-      "Bellora offers a childhood vaccine through public and private clinics. Vaccination protects the child receiving it and reduces the chance that infection spreads to others. Parents generally consider the benefit to their own child, but may not account for this wider benefit. The national vaccination rate has fallen while reported infections have risen (Table 1).",
-      "Rural families face long journeys to clinics. Some parents have missed work to take children to an appointment, while others worry about the vaccine's safety. Rural vaccination rates are particularly low (Table 2). Public clinics report unused appointments, suggesting that adding clinic capacity alone may not solve the access problem.",
+      "Bellora offers a childhood vaccine through public and private clinics. Vaccination protects the child receiving it and reduces the chance that infection spreads to others. Parents generally consider the benefit to their own child, but may not account for this wider benefit.",
+      "Rural families face long journeys to clinics. Some parents have missed work to take children to an appointment, while others worry about the vaccine's safety. Public clinics report unused appointments, suggesting that adding clinic capacity alone may not solve the access problem.",
       "The government could pay for mobile clinics, issue travel vouchers, lower the price charged by private clinics, or provide information through schools. Mobile clinics would bring vaccination closer to families but require trained staff and transport. A price subsidy could help families who already live near a clinic without reaching more isolated households.",
       "A public-health survey found that parents in districts with recent infections were more willing to vaccinate. Officials want to raise coverage before the next school year. They also have to decide whether a programme should serve every household or focus on rural districts where uptake is lowest."
     ],
@@ -759,9 +759,9 @@ window.ECON_POLICY_CASES = [
     "source": "Teacher-provided Thirty Paper 3 policy case studies · fictional",
     "paragraphs": [
       "Rochen has earned more from copper exports as the world copper price has risen. Demand for Rochen's currency has increased, and the currency has appreciated against the US dollar. Imports of machinery have become cheaper, but foreign buyers now pay more for Rochen's manufactured goods when prices are expressed in dollars.",
-      "Manufactured exports and factory employment have fallen (Table 1). Exporters also report longer waits at ports and rising local labour costs. Some firms argue that the central bank should weaken the currency. Other businesses prefer its current value because they import machinery and materials.",
+      "Exporters also report longer waits at ports and rising local labour costs. Some firms argue that the central bank should weaken the currency. Other businesses prefer its current value because they import machinery and materials.",
       "The government could invest in ports and worker training, offer a temporary subsidy to manufacturing exporters, or save a larger share of copper revenue abroad. Export subsidies would be quicker to introduce but could be expensive and may provoke objections from trade partners. Ports and training could improve productivity, though results would take longer.",
-      "Rochen's overall unemployment rate has increased despite the copper boom (Table 2). Ministers want more manufactured exports so employment does not depend so heavily on one commodity. They have some additional tax revenue from copper, but the price could fall before a long-term programme is complete."
+      "Ministers want more manufactured exports so employment does not depend so heavily on one commodity. They have some additional tax revenue from copper, but the price could fall before a long-term programme is complete."
     ],
     "tables": [
       {
@@ -856,9 +856,9 @@ window.ECON_POLICY_CASES = [
     "kind": "teacher-case",
     "source": "Teacher-provided Thirty Paper 3 policy case studies · fictional",
     "paragraphs": [
-      "Maize is a staple food in Tarona. A poor harvest and higher world prices have increased the domestic price (Table 1). Tarona imports maize but applies a 15% tariff to protect local farmers. Low-income households now spend nearly half their income on food, and community kitchens report more demand.",
+      "Maize is a staple food in Tarona. Tarona imports maize but applies a 15% tariff to protect local farmers. Low-income households now spend nearly half their income on food, and community kitchens report more demand.",
       "Farmers have asked for cheaper fertiliser to raise future harvests. Fertiliser use can increase output, but runoff from farms has already polluted rivers used by nearby communities. Some farms lack irrigation, so access to fertiliser alone might not restore production. Removing the maize tariff would lower the price of imports, although farmers could face stronger competition.",
-      "Tarona's food-price increase has contributed to higher overall inflation (Table 2). Spending more on maize imports has also added to the current account deficit. The government could remove the tariff, provide food vouchers to low-income households, or invest in irrigation and cleaner farming methods.",
+      "Spending more on maize imports has also added to the current account deficit. The government could remove the tariff, provide food vouchers to low-income households, or invest in irrigation and cleaner farming methods.",
       "Food vouchers would reach selected households quickly but require public spending and effective identification of recipients. Removing the tariff would reduce government revenue, while irrigation projects would take several seasons to affect supply. Ministers need a policy that improves access to food despite limited budget space and uncertainty about future world prices."
     ],
     "tables": [
@@ -953,7 +953,7 @@ window.ECON_POLICY_CASES = [
     "source": "Teacher-provided Thirty Paper 3 policy case studies · fictional",
     "paragraphs": [
       "Tamora's shops distribute plastic bags and food containers at little or no charge. They are convenient for customers, but much of the packaging ends up in waterways or requires municipal clean-up. These costs are borne by residents and the local government rather than only by the people buying packaged goods.",
-      "Plastic use and clean-up spending have risen (Table 1). A deposit-return pilot in two districts has encouraged customers to bring containers back. Figure 1 compares participation in the pilot districts with areas that do not have collection points. Small shops say they have limited storage space for returned packaging.",
+      "A deposit-return pilot in two districts has encouraged customers to bring containers back. Small shops say they have limited storage space for returned packaging.",
       "The government is considering a tax on single-use packaging, a wider deposit-return programme, and restrictions on free distribution. Manufacturers say a tax would raise prices for households. A wider return system would require collection points and payments to shops that accept used containers.",
       "A consumer survey found that many households would use reusable packaging if returns were convenient. Others say a refundable deposit would be difficult to pay upfront. Officials have 6 million local currency units (LCU) available for a first-year programme and want to reduce waste reaching rivers."
     ],
@@ -1043,9 +1043,9 @@ window.ECON_POLICY_CASES = [
     "kind": "teacher-case",
     "source": "Teacher-provided Thirty Paper 3 policy case studies · fictional",
     "paragraphs": [
-      "Kestel's economy has slowed and youth unemployment has risen faster than unemployment overall (Table 1). Construction firms have reduced hiring. At the same time, employers in maintenance and digital services report vacant positions that young jobseekers often lack the skills to fill.",
+      "Construction firms have reduced hiring. At the same time, employers in maintenance and digital services report vacant positions that young jobseekers often lack the skills to fill.",
       "The government could fund public works to create jobs quickly, expand apprenticeships, or offer time-limited wage subsidies to firms hiring young people. Public works could support aggregate demand but might not prepare workers for available private-sector jobs. Wage subsidies may encourage hiring that would have happened anyway.",
-      "An apprenticeship pilot places participants with employers for one year. Most graduates find work, but only a minority of unemployed young people currently enter it (Table 2). Small firms say they cannot afford to supervise apprentices without support. The government estimates that expanding the programme would cost 150 million local currency units (LCU) annually.",
+      "An apprenticeship pilot places participants with employers for one year. Small firms say they cannot afford to supervise apprentices without support. The government estimates that expanding the programme would cost 150 million local currency units (LCU) annually.",
       "Kestel's budget deficit has widened, and ministers want a policy with lasting employment effects. Some economists argue that weak demand is the main problem. Others point to the simultaneous increase in job vacancies and unemployment as evidence of a growing skills mismatch."
     ],
     "tables": [
@@ -1130,9 +1130,9 @@ window.ECON_POLICY_CASES = [
     "source": "Teacher-provided Thirty Paper 3 policy case studies · fictional",
     "paragraphs": [
       "Eldara imports nearly all the medical equipment used in its hospitals. Its largest foreign supplier, Serin, provides imaging machines and replacement parts. A shipping disruption delayed deliveries for several months. Hospitals with older equipment had to postpone non-urgent procedures while they waited for parts.",
-      "The value of equipment imports has risen (Table 1). Figure 1 shows how the shares supplied by Serin and other countries have changed. Eldara's importers say buying from more countries could reduce the risk of another interruption, though orders from new suppliers may initially cost more.",
+      "Eldara's importers say buying from more countries could reduce the risk of another interruption, though orders from new suppliers may initially cost more.",
       "The government is considering import tariffs, a purchasing agreement with additional suppliers, and a reserve of essential spare parts. A tariff would make imported machines more expensive and would not by itself create another reliable supplier. A reserve would help during a disruption but would have storage and replacement costs.",
-      "Hospitals must also check that new machines meet safety standards and that technicians can maintain them. Table 2 compares possible alternative sources. Negotiating mutual recognition of testing standards could shorten approval times, but officials would still need to verify equipment quality."
+      "Hospitals must also check that new machines meet safety standards and that technicians can maintain them. Negotiating mutual recognition of testing standards could shorten approval times, but officials would still need to verify equipment quality."
     ],
     "tables": [
       {
@@ -1217,9 +1217,9 @@ window.ECON_POLICY_CASES = [
     "source": "Teacher-provided Thirty Paper 3 policy case studies · fictional",
     "paragraphs": [
       "Many pharmacies in Corda sell antibiotics without checking a prescription. Some patients use them for illnesses that antibiotics cannot treat. A patient may hope to recover sooner, but unnecessary use can encourage resistant infections that impose costs on other patients and the health system.",
-      "Antibiotic sales have increased as the average price has fallen (Table 1). Doctors report more resistant infections and longer hospital stays. Pharmacies say patients often request antibiotics directly and may turn to unlicensed sellers if formal sales are restricted without better information or access to diagnosis.",
+      "Doctors report more resistant infections and longer hospital stays. Pharmacies say patients often request antibiotics directly and may turn to unlicensed sellers if formal sales are restricted without better information or access to diagnosis.",
       "The government could enforce prescription rules, train pharmacists to advise customers, or fund a public information campaign. Stronger inspections might reduce inappropriate sales, but clinics must be accessible to people who genuinely need treatment. A campaign might change behaviour more slowly than enforcement.",
-      "Resistant infections have contributed to more working days lost to illness and greater public health spending (Table 2). Corda's growth has slowed, and the budget deficit has widened. Officials want to reduce avoidable use without denying effective medicines to patients who need them."
+      "Corda's growth has slowed, and the budget deficit has widened. Officials want to reduce avoidable use without denying effective medicines to patients who need them."
     ],
     "tables": [
       {
@@ -1304,9 +1304,9 @@ window.ECON_POLICY_CASES = [
     "source": "Teacher-provided Thirty Paper 3 policy case studies · fictional",
     "paragraphs": [
       "Coraline's reefs attract visitors from abroad. Tour operators earn income from boat trips, diving and hotels, but anchors and careless diving can damage coral. One operator does not bear the full cost of reef damage that reduces the quality of future trips for other operators and residents.",
-      "Visitor numbers and tourism earnings have increased (Table 1). Figure 1 shows changes in live coral cover as boat trips have expanded. Marine scientists say warmer water has also affected the reef, so the figure alone does not show how much damage was caused by tourists.",
+      "Marine scientists say warmer water has also affected the reef, making the causes of the damage difficult to isolate.",
       "Officials are considering a limit on daily visitor numbers, designated moorings, and a requirement for licensed guides. Tour operators argue that a strict visitor cap would reduce foreign earnings and jobs. Moorings could prevent anchor damage while allowing trips to continue, but they would require maintenance and enforcement.",
-      "A small protected zone has better coral cover than the busiest diving area (Table 2). The government wants to protect the reef that supports tourism. It must decide how to fund monitoring and encourage boat operators to follow the rules, especially during the peak season."
+      "The government wants to protect the reef that supports tourism. It must decide how to fund monitoring and encourage boat operators to follow the rules, especially during the peak season."
     ],
     "tables": [
       {
@@ -1396,9 +1396,9 @@ window.ECON_POLICY_CASES = [
     "source": "Teacher-provided Thirty Paper 3 policy case studies · fictional",
     "paragraphs": [
       "Tessira's banks and firms have borrowed heavily from foreign lenders. Many loans must be repaid within a year and are denominated in US dollars. When Tessira's currency depreciates, borrowers need more local currency to service the same dollar debt, increasing the risk of missed payments.",
-      "Foreign debt has grown while reserves cover fewer months of imports (Table 1). The current account deficit has widened as spending on imported goods and interest payments has risen. Credit remains available, but lenders have shortened the maturity of new loans and charged higher rates.",
+      "The current account deficit has widened as spending on imported goods and interest payments has risen. Credit remains available, but lenders have shortened the maturity of new loans and charged higher rates.",
       "The government could restrict capital flows, require banks to hold more liquid foreign-currency assets, or reduce its own borrowing to ease pressure on the currency. Banks warn that tighter rules could reduce lending to productive firms. The central bank says stronger reserves would help during a sudden loss of foreign financing.",
-      "Growth has slowed and inflation has increased (Table 2). A sharp contraction in domestic spending might reduce imports but worsen unemployment. Officials need a policy that reduces dependence on short-term foreign funding without causing a financial crisis during the transition."
+      "A sharp contraction in domestic spending might reduce imports but worsen unemployment. Officials need a policy that reduces dependence on short-term foreign funding without causing a financial crisis during the transition."
     ],
     "tables": [
       {
@@ -1493,10 +1493,10 @@ window.ECON_POLICY_CASES = [
     "kind": "teacher-case",
     "source": "Teacher-provided Thirty Paper 3 policy case studies · fictional",
     "paragraphs": [
-      "Foreign demand for cobalt has brought investment to Oralia's mines. Export earnings and employment have risen. Mines discharge wastewater into rivers used by nearby farms, imposing costs on communities that do not receive the full benefit of mineral sales. Tests have found higher metal concentrations downstream from the largest mines (Figure 1).",
-      "Several mines have treatment equipment, but inspectors report that some operators switch it off to reduce costs. Table 1 shows rising output and pollution incidents. A mine closure would stop local discharges quickly but could eliminate jobs and export income if production could not move to cleaner sites.",
+      "Foreign demand for cobalt has brought investment to Oralia's mines. Export earnings and employment have risen. Mines discharge wastewater into rivers used by nearby farms, imposing costs on communities that do not receive the full benefit of mineral sales.",
+      "Several mines have treatment equipment, but inspectors report that some operators switch it off to reduce costs. A mine closure would stop local discharges quickly but could eliminate jobs and export income if production could not move to cleaner sites.",
       "The government could enforce discharge limits, charge mines for pollution, require a financial bond to cover clean-up, or help pay for treatment equipment. A pollution charge would create an incentive to reduce emissions, though officials would need reliable measurements. A bond could finance clean-up if a mine later closed.",
-      "Cobalt exports have helped growth and reduced Oralia's budget deficit (Table 2). The government wants to preserve these gains while reducing river damage. Residents question whether existing royalties compensate them for health and farming losses, and companies say stronger rules would raise production costs."
+      "The government wants to preserve these gains while reducing river damage. Residents question whether existing royalties compensate them for health and farming losses, and companies say stronger rules would raise production costs."
     ],
     "tables": [
       {
@@ -1590,9 +1590,9 @@ window.ECON_POLICY_CASES = [
     "source": "Teacher-provided Thirty Paper 3 policy case studies · fictional",
     "paragraphs": [
       "Vaping has become more common among teenagers in Sereva. Many products are flavoured and advertised online. Health officials worry that young users underestimate the risk of nicotine dependence. Families and schools may bear some costs when students become dependent or miss classes.",
-      "The average retail price has fallen, and the proportion of teenagers who vape has nearly doubled (Table 1). Shop inspections have declined as inspectors have been reassigned. A survey finds that some teenagers obtain vapes from adults rather than directly from shops, complicating enforcement.",
+      "Shop inspections have declined as inspectors have been reassigned. A survey finds that some teenagers obtain vapes from adults rather than directly from shops, complicating enforcement.",
       "The government could raise excise taxes, restrict advertising and flavours, strengthen age checks, or fund a school information programme. Shops argue that stricter rules on legal sellers might shift sales to informal channels. Campaigns may change beliefs but need time to affect behaviour.",
-      "Vaping rates are higher in urban districts, where more shops sell these products (Table 2). Officials want to reduce teenage use while limiting the burden placed on adults who vape. The response of teenagers to higher prices is uncertain because some have access to products through friends."
+      "Officials want to reduce teenage use while limiting the burden placed on adults who vape. The response of teenagers to higher prices is uncertain because some have access to products through friends."
     ],
     "tables": [
       {
@@ -1676,9 +1676,9 @@ window.ECON_POLICY_CASES = [
     "source": "Teacher-provided Thirty Paper 3 policy case studies · fictional",
     "paragraphs": [
       "A prolonged drought has reduced domestic harvests in Nerissa. Food makes up a large share of the consumer price index, so higher food prices have raised overall inflation even as real GDP growth has slowed. Farmers report damaged irrigation channels as well as insufficient rainfall.",
-      "The central bank has already increased its policy interest rate, making loans more expensive for farmers and other businesses (Table 1). Higher interest rates may weaken aggregate demand but will not directly repair irrigation or increase this season's harvest. Officials fear that food-price increases could spread to wage demands.",
+      "Higher interest rates may weaken aggregate demand but will not directly repair irrigation or increase this season's harvest. Officials fear that food-price increases could spread to wage demands.",
       "The government has considered repairing irrigation, releasing grain from public stocks, and providing targeted support for transport and storage. Releasing grain could lower prices sooner but leave less protection against another poor harvest. Irrigation would take longer and require public investment.",
-      "Table 2 shows falling farm output and a shrinking grain reserve. The budget deficit has risen as tax revenue has weakened. Ministers want a policy that eases food-price inflation without deepening the slowdown in output and employment."
+      "The budget deficit has risen as tax revenue has weakened. Ministers want a policy that eases food-price inflation without deepening the slowdown in output and employment."
     ],
     "tables": [
       {
@@ -1771,8 +1771,8 @@ window.ECON_POLICY_CASES = [
     "kind": "teacher-case",
     "source": "Teacher-provided Thirty Paper 3 policy case studies · fictional",
     "paragraphs": [
-      "Navora's colleges sell online courses to students abroad. Export earnings rose when classes first moved online, but sales have since fallen (Table 1). Several destination countries now require foreign providers to obtain local licences and store student data within their borders.",
-      "Colleges say that meeting different rules in each market is expensive. Table 2 compares access conditions across destinations. A growing market, Lestan, has fewer restrictions but lower average student spending. Navora's providers have limited experience marketing there.",
+      "Navora's colleges sell online courses to students abroad. Several destination countries now require foreign providers to obtain local licences and store student data within their borders.",
+      "Colleges say that meeting different rules in each market is expensive. A growing market, Lestan, has fewer restrictions but lower average student spending. Navora's providers have limited experience marketing there.",
       "The government could negotiate recognition of Navora's qualifications, support providers in meeting data rules, or subsidize course exports. Providers argue that mutual recognition would make their courses more attractive without requiring a payment for every student. Negotiations could take years, and destination countries may retain their own rules.",
       "Some colleges have adapted courses to local languages and schedules, while others have not. Officials want higher export earnings but cannot require foreign students to choose Navora's providers. A programme that only lowers providers' costs may have limited effect if their courses do not meet students' needs."
     ],
@@ -1853,10 +1853,10 @@ window.ECON_POLICY_CASES = [
     "kind": "teacher-case",
     "source": "Teacher-provided Thirty Paper 3 policy case studies · fictional",
     "paragraphs": [
-      "Parents in Helsa pay for childcare so that they can work. Reliable care benefits families, but employers also benefit when workers can accept jobs and maintain regular hours. These wider benefits may not be fully reflected in parents' decisions about paying for care. Figure 1 illustrates the possible gap between private and social benefits.",
-      "Childcare places have expanded more slowly than demand. Fees and waiting lists have risen (Table 1). Parents living far from an available centre sometimes leave jobs or reduce their working hours. Providers say staff shortages and high premises costs limit the number of new places they can offer.",
+      "Parents in Helsa pay for childcare so that they can work. Reliable care benefits families, but employers also benefit when workers can accept jobs and maintain regular hours. These wider benefits may not be fully reflected in parents' decisions about paying for care.",
+      "Childcare places have expanded more slowly than demand. Parents living far from an available centre sometimes leave jobs or reduce their working hours. Providers say staff shortages and high premises costs limit the number of new places they can offer.",
       "The government could give parents cash payments, subsidize new childcare places, offer low-cost premises to providers, or train childcare workers. A payment to parents might help with fees but could push fees higher if the number of places does not increase. More places would take time to open.",
-      "Vacancies in other industries have increased as labour-force participation among parents of young children has fallen (Table 2). The government wants more parents in paid work, but its budget deficit has widened. Ministers must judge which policy would increase accessible childcare rather than only raise the price of existing places."
+      "The government wants more parents in paid work, but its budget deficit has widened. Ministers must judge which policy would increase accessible childcare rather than only raise the price of existing places."
     ],
     "tables": [
       {
@@ -1946,9 +1946,9 @@ window.ECON_POLICY_CASES = [
     "source": "Teacher-provided Thirty Paper 3 policy case studies · fictional",
     "paragraphs": [
       "Yorava imports used computers and phones. Some are repaired and resold, providing affordable devices and work for technicians. Others are dismantled by informal recyclers, who often burn cables or discard hazardous components. Nearby residents bear pollution costs that importers and buyers do not fully pay.",
-      "Imports have risen, but a smaller share of devices is reusable (Table 1). Informal workers depend on recycling income and fear that a broad import ban would eliminate their jobs. Inspections show that certified recycling facilities have unused capacity, although they charge more per device.",
+      "Informal workers depend on recycling income and fear that a broad import ban would eliminate their jobs. Inspections show that certified recycling facilities have unused capacity, although they charge more per device.",
       "Officials could ban used-electronics imports, require importers to finance safe disposal, inspect shipments before sale, or help informal workers move into certified facilities. Importer responsibility could shift disposal costs into product prices, but firms might evade the rules unless shipments are tracked.",
-      "Recovered metals are sold to foreign buyers, creating export earnings (Table 2). The government wants to reduce pollution while preserving valuable repair and recycling activity. It has few inspectors and must decide how to identify devices that are useful rather than waste."
+      "The government wants to reduce pollution while preserving valuable repair and recycling activity. It has few inspectors and must decide how to identify devices that are useful rather than waste."
     ],
     "tables": [
       {
@@ -2033,7 +2033,7 @@ window.ECON_POLICY_CASES = [
     "source": "Teacher-provided Thirty Paper 3 policy case studies · fictional",
     "paragraphs": [
       "Tourism is a major export for Bayora. Visitor numbers have fallen as flights have become less frequent and airport queues have lengthened. The currency has depreciated, making hotels cheaper for many foreign travellers, but the lower price has not offset these difficulties.",
-      "Tourism receipts and hotel occupancy have declined (Table 1). Hotels have reduced hiring, and the fall in foreign spending has contributed to a larger current account deficit (Table 2). Local firms also report delays in securing visas for business visitors and conference groups.",
+      "Hotels have reduced hiring. Local firms also report delays in securing visas for business visitors and conference groups.",
       "The government could try to weaken the currency further, improve airport processing, simplify visas, or support promotion in new markets. Further depreciation might raise the local-currency cost of imported fuel used by airlines. Airport expansion would take years, while shorter queues and simpler visa rules could take effect sooner.",
       "Bayora's unemployment and inflation have both risen. Tourism businesses want an immediate increase in bookings, but the government faces a budget deficit. Officials need a policy likely to increase foreign visitor spending rather than simply shift tourists between Bayora's existing hotels."
     ],
@@ -2130,10 +2130,10 @@ window.ECON_POLICY_CASES = [
     "kind": "teacher-case",
     "source": "Teacher-provided Thirty Paper 3 policy case studies · fictional",
     "paragraphs": [
-      "Rasmir's port handles a growing volume of exports and imports. Ships often keep diesel engines running while waiting to load, imposing air-pollution costs on nearby residents. Figure 1 compares respiratory clinic visits in areas at different distances from the port. Other factors may also affect the difference.",
-      "Congestion has increased the average time ships spend at berth (Table 1). The port authority could install shore-power connections so ships use grid electricity while docked, or require cleaner engines and tighter booking slots. Equipment would have to be compatible with the ships that call at Rasmir.",
+      "Rasmir's port handles a growing volume of exports and imports. Ships often keep diesel engines running while waiting to load, imposing air-pollution costs on nearby residents. Other factors may also affect local health outcomes.",
+      "The port authority could install shore-power connections so ships use grid electricity while docked, or require cleaner engines and tighter booking slots. Equipment would have to be compatible with the ships that call at Rasmir.",
       "The government is also considering a tax on marine fuel. Shipping companies warn that higher operating costs may be passed on to exporters, making their goods less competitive. Shore-power equipment would initially be imported and would require public investment, but might reduce diesel use over time.",
-      "Rasmir's fuel import bill and inflation have risen while growth has slowed (Table 2). The government wants to reduce pollution without causing major disruption to trade. Port businesses argue that reducing waiting times could lower both emissions and their costs, though a booking system would need coordination across shipping firms."
+      "The government wants to reduce pollution without causing major disruption to trade. Port businesses argue that reducing waiting times could lower both emissions and their costs, though a booking system would need coordination across shipping firms."
     ],
     "tables": [
       {
@@ -2221,8 +2221,8 @@ window.ECON_POLICY_CASES = [
     "kind": "teacher-case",
     "source": "Teacher-provided Thirty Paper 3 policy case studies · fictional",
     "paragraphs": [
-      "Traffic speeds near Carno's schools have risen. Drivers gain time from faster journeys, while pedestrians bear a greater risk of injury. A driver may not consider the full expected cost of speeding to other road users. Police have issued more fines, yet reported injuries have increased (Table 1).",
-      "One district installed raised crossings and narrowed roads near three schools. Average speeds and injuries there fell after the changes (Table 2). The district also increased crossing supervision, so the figures do not isolate the effect of road design alone.",
+      "Traffic speeds near Carno's schools have risen. Drivers gain time from faster journeys, while pedestrians bear a greater risk of injury. A driver may not consider the full expected cost of speeding to other road users.",
+      "One district installed raised crossings and narrowed roads near three schools. The district also increased crossing supervision, so the figures do not isolate the effect of road design alone.",
       "The city could raise speeding fines, install more raised crossings, lower the speed limit, or place cameras at busy crossings. Drivers say congestion could increase if streets are redesigned. Parents argue that safer routes would encourage children to walk rather than be driven to school.",
       "The local government has funds for work near only six of its forty schools this year. Officials need to choose where a policy could have the greatest effect. They have identified schools with heavy pedestrian traffic and frequent speeding, but roadworks would disrupt nearby shops temporarily."
     ],
@@ -2308,7 +2308,7 @@ window.ECON_POLICY_CASES = [
     "source": "Teacher-provided Thirty Paper 3 policy case studies · fictional",
     "paragraphs": [
       "Ospera's factories have adopted automated machinery. Output per worker has risen, but many routine production jobs have disappeared. At the same time, employers in equipment maintenance and software services report vacancies that former factory workers cannot readily fill.",
-      "Overall unemployment and the share of people unemployed for more than a year have risen (Table 1). Workers in industrial towns are often reluctant to move because housing elsewhere is expensive. A retraining pilot has had reasonable placement results, although it reaches few of those who have lost jobs (Table 2).",
+      "Workers in industrial towns are often reluctant to move because housing elsewhere is expensive. A retraining pilot reaches only a small number of people who have lost jobs.",
       "The central bank could lower interest rates to stimulate spending. The government could instead expand retraining, support apprenticeships, or provide relocation assistance. Lower rates may increase aggregate demand without giving displaced workers the skills required for the vacancies. Retraining may fail if employers change their requirements quickly.",
       "Real GDP has continued growing, suggesting that the unemployment problem is not entirely due to weak overall demand. Ministers want a policy that helps displaced workers obtain lasting employment. They must consider the time it takes to train workers and the cost of supporting them during that period."
     ],
@@ -2395,7 +2395,7 @@ window.ECON_POLICY_CASES = [
     "source": "Teacher-provided Thirty Paper 3 policy case studies · fictional",
     "paragraphs": [
       "Mirevia imports most of its wheat. A large share comes from one trading partner through a single shipping route. When that route closed temporarily, deliveries were delayed and the price paid by Mirevia's millers rose sharply. Bread-price inflation has contributed to higher overall inflation.",
-      "Mirevia's stock of wheat covers fewer weeks of consumption than before (Table 1). Other countries have wheat available, but their delivery times and prices vary (Table 2). Some importers say they would sign contracts with more suppliers if storage facilities and rail links were improved.",
+      "Some importers say they would sign contracts with more suppliers if storage facilities and rail links were improved.",
       "The government could increase import tariffs, build a strategic wheat reserve, negotiate supply agreements with additional partners, or support domestic production. A tariff would make foreign wheat more expensive. A reserve could smooth a temporary interruption but would need storage, rotation and financing.",
       "The current account deficit has widened as wheat imports have become more expensive. Domestic harvests cover a relatively small share of consumption and would take years to expand substantially. Ministers want to reduce the risk of future supply interruptions while keeping bread affordable."
     ],
@@ -2487,9 +2487,9 @@ window.ECON_POLICY_CASES = [
     "source": "Teacher-provided Thirty Paper 3 policy case studies · fictional",
     "paragraphs": [
       "Many homes in Vantor lose heat through old roofs and windows. Households pay for fuel used to heat their homes, but they do not bear all the costs that fuel consumption imposes on nearby residents through air pollution. Better insulation could lower both household bills and pollution.",
-      "Winter heating costs have risen, yet many households have not installed insulation (Table 1). Homeowners often cite the upfront cost, while tenants have little incentive to pay for improvements to someone else's property. Contractors report a shortage of trained installers.",
+      "Homeowners often cite the upfront cost, while tenants have little incentive to pay for improvements to someone else's property. Contractors report a shortage of trained installers.",
       "The government could subsidize every retrofit, provide low-interest loans, require higher standards when buildings are renovated, or improve training for installers. A universal subsidy would be expensive and might pay for work some wealthier households would have completed anyway. Loans would help with upfront costs but could be unsuitable for households with little income.",
-      "Higher heating prices have contributed to inflation, and the government's spending on emergency fuel assistance has risen (Table 2). Officials want to increase insulation without pushing the budget deficit much higher. A policy focused on tenants or low-income homeowners might reach households with the greatest difficulty paying for heat."
+      "Officials want to increase insulation without pushing the budget deficit much higher. A policy focused on tenants or low-income homeowners might reach households with the greatest difficulty paying for heat."
     ],
     "tables": [
       {
@@ -2573,10 +2573,10 @@ window.ECON_POLICY_CASES = [
     "kind": "teacher-case",
     "source": "Teacher-provided Thirty Paper 3 policy case studies · fictional",
     "paragraphs": [
-      "Rivaria exports vegetables to several countries. Some farmers apply more pesticides to protect their harvests, but the chemicals can pollute rivers and harm nearby fisheries. Farmers do not pay the full cost of this damage. Figure 1 shows the possible effect of these external costs on the market for pesticide-intensive vegetables.",
-      "Pesticide use has risen while one export market has rejected more shipments for excessive residues (Table 1). Farmers say they need to protect crops from pests and could lose income if safer methods reduce yields. Neighbouring fishers report more days when they cannot use the river.",
+      "Rivaria exports vegetables to several countries. Some farmers apply more pesticides to protect their harvests, but the chemicals can pollute rivers and harm nearby fisheries. Farmers do not pay the full cost of this damage.",
+      "Farmers say they need to protect crops from pests and could lose income if safer methods reduce yields. Neighbouring fishers report more days when they cannot use the river.",
       "The government could tax pesticide purchases, restrict the most harmful chemicals, support pest-control training, or require testing and certification for export farms. Training would take time and might not be adopted without buyer demand. Strict residue standards could protect market access but impose compliance costs on small farms.",
-      "A second destination accepts a wider range of residue levels but pays less for vegetables (Table 2). Rivaria wants to reduce pesticide use and retain export earnings. Inspectors can visit only a minority of farms each year, making enforcement capacity an important part of any policy."
+      "Rivaria wants to reduce pesticide use and retain export earnings. Inspectors can visit only a minority of farms each year, making enforcement capacity an important part of any policy."
     ],
     "tables": [
       {
@@ -2671,10 +2671,10 @@ window.ECON_POLICY_CASES = [
     "kind": "teacher-case",
     "source": "Teacher-provided Thirty Paper 3 policy case studies · fictional",
     "paragraphs": [
-      "Calda imports much of its fresh food. Shops discard products with minor blemishes, while restaurants dispose of unsold meals. Food that could be eaten goes to landfill, where its disposal imposes costs on the wider community. Figure 1 shows which sectors generated edible waste in a municipal survey.",
-      "Edible waste has grown as food import prices have risen (Table 1). Food banks say they could collect more surplus food if businesses separated it and provided predictable collection times. Smaller shops lack refrigerated storage, and restaurants worry about the cost of sorting donations.",
+      "Calda imports much of its fresh food. Shops discard products with minor blemishes, while restaurants dispose of unsold meals. Food that could be eaten goes to landfill, where its disposal imposes costs on the wider community.",
+      "Food banks say they could collect more surplus food if businesses separated it and provided predictable collection times. Smaller shops lack refrigerated storage, and restaurants worry about the cost of sorting donations.",
       "The government could ban edible food from landfill, fund cold-storage and collection, clarify date labels, or require large retailers to report waste. A landfill ban would need inspection and might encourage businesses to misclassify waste. Better collection could reduce disposal while supplying low-income households, but the programme would cost money.",
-      "Higher food prices have contributed to inflation and a larger import bill (Table 2). Calda's budget deficit limits new spending, yet reducing waste could lower demand for replacement imports over time. Officials want a policy that diverts usable food rather than simply moves the disposal problem elsewhere."
+      "Calda's budget deficit limits new spending, yet reducing waste could lower demand for replacement imports over time. Officials want a policy that diverts usable food rather than simply moves the disposal problem elsewhere."
     ],
     "tables": [
       {

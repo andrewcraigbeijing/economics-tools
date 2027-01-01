@@ -23,13 +23,21 @@ function generatedQuestion(value) {
     /[;:!?]|\b(?:and|while|recommend|justify|compare)\b/i.test(excluded)) return '';
   return questionPrefix + goal + (excluded ? ` (other than ${excluded})` : '') + '.';
 }
+function independentPassage(value) {
+  return value.split(/(?<=[.!?])\s+(?=[A-Z])/)
+    .filter(sentence => !/\b(?:table|figure|chart|diagram)\s*\d+\b|\b(?:the|these)\s+(?:tables?|figures?|charts?|data)\s+(?:show|shows|suggest|suggests|compare|compares|indicate|indicates)\b/i.test(sentence))
+    .join(' ');
+}
 function validCase(value, rich = false) {
   if (!value || typeof value !== 'object') return null;
   const units = cleanUnits(value);
   const title = clean(value.title, 100);
   const question = rich ? generatedQuestion(value) : policyQuestion(value.question);
-  const paragraphs = Array.isArray(value.paragraphs) ? value.paragraphs.slice(0, 4).map(p => clean(p, 1000)).filter(Boolean) : [];
-  const context = paragraphs.join('\n\n') || clean(value.context, 4000);
+  const paragraphs = Array.isArray(value.paragraphs) ? value.paragraphs.slice(0, 4).map(p => {
+    const text = clean(p, 1000);
+    return !rich && value.kind === 'generated' ? independentPassage(text) : text;
+  }).filter(Boolean) : [];
+  const context = paragraphs.join('\n\n') || (value.kind === 'generated' ? independentPassage(clean(value.context, 4000)) : clean(value.context, 4000));
   const evidence = Array.isArray(value.evidence) ? value.evidence.slice(0, 8).map(item => clean(item, 240)).filter(Boolean) : [];
   const unitEvidence = Object.fromEntries(units.map(unit => [unit,
     Array.isArray(value.unitEvidence?.[unit]) ? value.unitEvidence[unit].slice(0, 3).map(item => clean(item, 240)).filter(Boolean) : []]));
@@ -55,6 +63,7 @@ function validCase(value, rich = false) {
     title: clean(value.figure.title, 120), src: clean(value.figure.src, 120), description: clean(value.figure.description, 350)
   } : null;
   if (rich && (paragraphs.length !== 4 || tables.length !== 2 || evidence.length < 4 ||
+    paragraphs.some(p => /\b(?:table|figure|chart|diagram)\s*\d+\b|\b(?:the|these)\s+(?:tables?|figures?|charts?|data)\s+(?:show|shows|suggest|suggests|compare|compares|indicate|indicates)\b/i.test(p)) ||
     units.some(unit => !unitEvidence[unit].length) || /\b(?:tax|tariff|subsidy|subsidies|price ceiling|price floor|interest rate|public investment|cash transfer)\b/i.test(title))) return null;
   return { title, unit: units[0], units, context, question, evidence,
     ...(rich ? { unitEvidence } : {}),
@@ -70,7 +79,7 @@ function completionMessages(body) {
     if (!units.length || (Array.isArray(body.units) && (body.units.length !== units.length || body.units.length > 3))) return null;
     const figureMode = Math.random() < 0.3 ? (units.includes('Micro') && Math.random() < 0.5 ? 'economic' : 'data') : 'none';
     const restrictOnePolicy = Math.random() < 0.3;
-    return [{ role: 'system', content: `Write ONE original FICTIONAL Paper 3 policy case in the style of the teacher's thirty case studies. Their pattern is: a neutral topic/place title; exactly FOUR connected paragraphs of about 55-85 words each; exactly TWO short, clearly titled data tables; sometimes a relevant figure; then one 10-mark recommendation question. Use a fictional country and consistent invented data. Do not copy an existing case, country, event or wording. Return ONLY JSON with title, units, paragraphs, tables, evidence, unitEvidence, goal, excludedPolicy and optional diagram. Do not return a full question: the server constructs it. goal must be ONE short outcome verb phrase, for example "reduce youth unemployment" or "increase access to reliable water". It must contain only one goal: no "and", "while", "without", policy hint, evaluation instruction, comparison or second task. If restrictOnePolicy is true, excludedPolicy must name ONE plausible policy to exclude, as in "import tariffs"; otherwise it must be empty. The resulting question is "${questionPrefix}{goal}." or "${questionPrefix}{goal} (other than {excludedPolicy})." Each selected unit must be substantively relevant to the same policy problem. A mixed-unit case must use evidence and mechanisms from EVERY selected unit, not just labels. Paragraphs should explain the setting, changes over time, who is affected, and constraints or tradeoffs, using natural exam-source prose. Do not announce the solution or list policies for students to choose. Tables each need title, columns of 2-4 short headings, and 3-6 rows of short strings. Include 4-8 exact case facts in evidence and 1-3 specific facts under unitEvidence for each selected unit. If the requested figure is "data", include diagram {type:"bar",title,unit,labels:[2-5 short labels],values:[matching nonnegative numbers]} matching figures in the case. If it is "economic", include diagram {type:"economic",template:"negative_externality_production" or "positive_externality_consumption" or "supply_demand",title,xLabel,yLabel}, choosing a template that accurately fits the case. If it is "none", omit diagram. All numbers must be consistent; provide enough evidence for three distinct supporting arguments and one supported limitation.` },
+    return [{ role: 'system', content: `Write ONE original FICTIONAL Paper 3 policy case in the style of the teacher's thirty case studies. Their pattern is: a neutral topic/place title; exactly FOUR connected paragraphs of about 55-85 words each; exactly TWO short, clearly titled data tables; sometimes a relevant figure; then one 10-mark recommendation question. Use a fictional country and consistent invented data. Do not copy an existing case, country, event or wording. Return ONLY JSON with title, units, paragraphs, tables, evidence, unitEvidence, goal, excludedPolicy and optional diagram. Do not return a full question: the server constructs it. goal must be ONE short outcome verb phrase, for example "reduce youth unemployment" or "increase access to reliable water". It must contain only one goal: no "and", "while", "without", policy hint, evaluation instruction, comparison or second task. If restrictOnePolicy is true, excludedPolicy must name ONE plausible policy to exclude, as in "import tariffs"; otherwise it must be empty. The resulting question is "${questionPrefix}{goal}." or "${questionPrefix}{goal} (other than {excludedPolicy})." Each selected unit must be substantively relevant to the same policy problem. A mixed-unit case must use evidence and mechanisms from EVERY selected unit, not just labels. Paragraphs should explain the setting, changes over time, who is affected, and constraints or tradeoffs, using natural exam-source prose. Never refer to a table or figure in the paragraphs, and do not summarize their values, trends or comparisons in the prose. Students must connect the passages with the data themselves. Do not announce the solution or list policies for students to choose. Tables each need title, columns of 2-4 short headings, and 3-6 rows of short strings. Include 4-8 exact case facts in evidence and 1-3 specific facts under unitEvidence for each selected unit. If the requested figure is "data", include diagram {type:"bar",title,unit,labels:[2-5 short labels],values:[matching nonnegative numbers]} matching figures in the case. If it is "economic", include diagram {type:"economic",template:"negative_externality_production" or "positive_externality_consumption" or "supply_demand",title,xLabel,yLabel}, choosing a template that accurately fits the case. If it is "none", omit diagram. All numbers must be consistent; provide enough evidence for three distinct supporting arguments and one supported limitation.` },
       { role: 'user', content: JSON.stringify({ selectedUnits: units, requestedFigure: figureMode, restrictOnePolicy, task: 'Create a connected fictional case across these units.' }) }];
   }
   const caseData = validCase(body.case);
