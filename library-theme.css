@@ -238,7 +238,7 @@ body[data-screen="study-hub"] #app { display: block; padding: 0; }
 .diagram-blitz-options button { min-height: 68px; font-size: 16px; }
 @media(max-width:700px) { .diagram-blitz-options { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; } .diagram-blitz-options button { min-height: 75px; padding: 7px; font-size: 12px; } }
 
-.diagram-blitz-figure svg { display: block; width: 100%; height: min(45vh, 420px); background: white; }
+.diagram-blitz-figure svg { display: block; width: 100%; height: min(58vh, 500px); background: white; }
 .diagram-blitz-options button.correct { background: #245743; color: white; }
 #quiz-pad canvas { max-width: 100%; }
 
