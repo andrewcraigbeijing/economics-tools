@@ -21,6 +21,16 @@ function policyDojoAccess() {
   };
 }
 function dojoBarChart(diagram) {
+  if (diagram?.type === 'economic') {
+    const curves = diagram.template === 'negative_externality_production'
+      ? [['M55 55L485 185','D = MPB = MSB',420,165],['M55 185L485 55','MPC',440,52],['M55 150L485 20','MSC',440,19]]
+      : diagram.template === 'positive_externality_consumption'
+        ? [['M55 185L485 55','S = MPC = MSC',345,50],['M55 75L485 195','MPB',420,187],['M55 35L485 155','MSB',420,144]]
+        : diagram.template === 'supply_demand'
+          ? [['M55 55L485 185','D',458,183],['M55 185L485 55','S',458,54]] : null;
+    if (!curves) return '';
+    return `<figure class="dojo-chart"><figcaption>${esc(diagram.title)}</figcaption><svg viewBox="0 0 540 250" role="img" aria-label="${esc(diagram.title)}"><path d="M50 15V205H515" fill="none" stroke="#263f36" stroke-width="2"/>${curves.map(([path,label,x,y],i)=>`<path d="${path}" fill="none" stroke="${['#356580','#9a653c','#597d51'][i]}" stroke-width="3"/><text x="${x}" y="${y}" font-size="13">${esc(label)}</text>`).join('')}<text x="505" y="226" text-anchor="end" font-size="13">${esc(diagram.xLabel)}</text><text x="55" y="20" font-size="13">${esc(diagram.yLabel)}</text></svg></figure>`;
+  }
   if (!diagram || !Array.isArray(diagram.labels) || !Array.isArray(diagram.values) || diagram.labels.length !== diagram.values.length) return '';
   const max = Math.max(1, ...diagram.values.map(Number));
   const width = 430 / diagram.values.length;
@@ -38,10 +48,7 @@ function dojoTable(table) {
   return `<div class="dojo-table-wrap"><table><caption>${esc(table.title)}</caption><thead><tr>${table.columns.map(column=>`<th scope="col">${esc(column)}</th>`).join('')}</tr></thead><tbody>${table.rows.map(row=>`<tr>${row.map(cell=>`<td>${esc(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 function dojoQuestion(raw) {
-  const goal = String(raw || '').replace(/^.*?recommend a policy to\s+/i, '')
-    .replace(/\s*(?:,?\s+and\s+justify|,?\s+justify|,?\s+compare\s+(?:your\s+)?(?:choice|policy)|,?\s+evaluate\s+your\s+choice|\s+against\s+at\s+least\s+one\s+alternative).*$/i, '')
-    .replace(/[.\s]+$/, '');
-  return 'Using the information provided and your knowledge of economics, recommend a policy to ' + goal + '.';
+  return String(raw || '').trim();
 }
 function policyDojoPage() {
   dojoCase = window.ECON_POLICY_CASES[0];
@@ -50,7 +57,7 @@ function policyDojoPage() {
   dojoHistory = [];
   dojoMessages = [];
   dojoSummary = null;
-  const builtIn = [...window.ECON_POLICY_CASES, ...(window.ECON_PAST_POLICY_CASES || [])];
+  const builtIn = window.ECON_POLICY_CASES;
   const archived = [];
   let archiveOffset = 0;
   let archiveHasMore = false;
@@ -88,14 +95,15 @@ function policyDojoPage() {
   const more = app.querySelector('#dojo-more');
 
   function populateCases(selected = caseSelect.value || 'built:0') {
-    caseSelect.innerHTML = `<optgroup label="Original practice">${window.ECON_POLICY_CASES.map((item,index)=>`<option value="built:${index}">${esc(item.unit)} · ${esc(item.title)}</option>`).join('')}</optgroup><optgroup label="Adapted past papers">${(window.ECON_PAST_POLICY_CASES||[]).map((item,index)=>`<option value="built:${window.ECON_POLICY_CASES.length+index}">${esc(item.units.join(' + '))} · ${esc(item.title)}</option>`).join('')}</optgroup>${archived.length?`<optgroup label="Shared AI cases">${archived.map((item,index)=>`<option value="archive:${index}">${esc(item.case.units.join(' + '))} · ${esc(item.case.title)}</option>`).join('')}</optgroup>`:''}${generatedCase?`<option value="generated">Current AI case · ${esc(generatedCase.title)}</option>`:''}`;
+    caseSelect.innerHTML = `<optgroup label="Thirty Paper 3 practice cases">${builtIn.map((item,index)=>`<option value="built:${index}">${esc(item.units.join(' + '))} · ${esc(item.title)}</option>`).join('')}</optgroup>${archived.length?`<optgroup label="New shared AI cases">${archived.map((item,index)=>`<option value="archive:${index}">${esc(item.case.units.join(' + '))} · ${esc(item.case.title)}</option>`).join('')}</optgroup>`:''}${generatedCase?`<option value="generated">Current AI case · ${esc(generatedCase.title)}</option>`:''}`;
     if (caseSelect.querySelector(`option[value="${CSS.escape(selected)}"]`)) caseSelect.value = selected;
     else caseSelect.value = 'built:0';
   }
   function renderCase() {
     const paragraphs = dojoCase.paragraphs?.length ? dojoCase.paragraphs : [dojoCase.context];
-    const label = dojoCase.kind === 'past-paper' ? 'Adapted past paper' : dojoCase.kind === 'generated' ? 'AI-generated fictional case' : 'Fictional practice case';
-    caseContent.innerHTML = `<article class="dojo-case"><span class="tag">${esc((dojoCase.units||[dojoCase.unit]).join(' + '))} · ${label}</span><h2>${esc(dojoCase.title)}</h2>${paragraphs.map(p=>`<p>${esc(p)}</p>`).join('')}${(dojoCase.tables||[]).map(dojoTable).join('')}${dojoBarChart(dojoCase.diagram)}<h3>Evidence to consider</h3><ul>${dojoCase.evidence.map(item=>`<li>${esc(item)}</li>`).join('')}</ul><p class="dojo-question">${esc(dojoQuestion(dojoCase.question))}</p>${dojoCase.source?`<p class="flash-source">${esc(dojoCase.source)}</p>`:''}</article>`;
+    const label = dojoCase.kind === 'generated' ? 'AI-generated fictional case' : 'Fictional Paper 3 practice case';
+    const figure = /^assets\/policy-dojo\/case-\d\d\.png$/.test(dojoCase.figure?.src || '') ? `<figure class="dojo-source-figure"><figcaption>${esc(dojoCase.figure.title)}</figcaption><a href="${esc(dojoCase.figure.src)}" target="_blank" rel="noopener"><img src="${esc(dojoCase.figure.src)}" alt="${esc(dojoCase.figure.description)}"><span>Open figure full size</span></a></figure>` : '';
+    caseContent.innerHTML = `<article class="dojo-case"><span class="tag">${esc((dojoCase.units||[dojoCase.unit]).join(' + '))} · ${label}</span><h2>${esc(dojoCase.title)}</h2>${paragraphs.map(p=>`<p>${esc(p)}</p>`).join('')}${(dojoCase.tables||[]).map(dojoTable).join('')}${figure}${dojoBarChart(dojoCase.diagram)}<p class="dojo-question">${esc(dojoQuestion(dojoCase.question))}</p>${dojoCase.source?`<p class="flash-source">${esc(dojoCase.source)}</p>`:''}</article>`;
   }
   function renderDebate() {
     const prompt = dojoSummary ? 'Debate complete. Read the coach’s summary below.' : dojoStage === 5 ? 'All four arguments accepted. Dojo Coach is preparing your summary.' : dojoStage === 4 ? 'Give one drawback or limitation, supported by case evidence.' : dojoStage ? `Reason ${dojoStage} of 3: explain why your policy is appropriate and cite case evidence.` : 'Choose a case and recommend a policy to begin.';

@@ -2,6 +2,7 @@ const defaultOrigin = 'https://andrewcraigbeijing.github.io';
 const routes = new Set(['/policy-dojo', '/functions/v1/policy-dojo']);
 const knownUnits = ['Micro', 'Macro', 'Global'];
 const questionPrefix = 'Using the information provided and your knowledge of economics, recommend a policy to ';
+const caseStyle = 'paper3_30';
 
 function clean(value, max) {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
@@ -11,49 +12,66 @@ function cleanUnits(value) {
   return knownUnits.filter(unit => units.includes(unit));
 }
 function policyQuestion(raw) {
-  const objective = clean(raw, 400).replace(/^.*?recommend a policy to\s+/i, '')
-    .replace(/\s*(?:,?\s+and\s+justify|,?\s+justify|,?\s+compare\s+(?:your\s+)?(?:choice|policy)|,?\s+evaluate\s+your\s+choice|\s+against\s+at\s+least\s+one\s+alternative).*$/i, '')
-    .replace(/[.\s]+$/, '');
-  return objective ? questionPrefix + objective + '.' : '';
+  const question = clean(raw, 400);
+  return question.startsWith(questionPrefix) && question.endsWith('.') ? question : '';
+}
+function generatedQuestion(value) {
+  const goal = clean(value.goal, 120).replace(/[.\s]+$/, '');
+  const excluded = clean(value.excludedPolicy, 70).replace(/[.\s]+$/, '');
+  if (!/^(?:reduce|increase|improve|limit|protect|raise|lower|expand|stabili[sz]e|restore|prevent)\b/i.test(goal) ||
+    /[,;:]|\b(?:and|or|while|without|by|so that|as well as)\b/i.test(goal) ||
+    /[;:!?]|\b(?:and|while|recommend|justify|compare)\b/i.test(excluded)) return '';
+  return questionPrefix + goal + (excluded ? ` (other than ${excluded})` : '') + '.';
 }
 function validCase(value, rich = false) {
   if (!value || typeof value !== 'object') return null;
   const units = cleanUnits(value);
   const title = clean(value.title, 100);
-  const question = policyQuestion(value.question);
-  const paragraphs = Array.isArray(value.paragraphs) ? value.paragraphs.slice(0, 3).map(p => clean(p, 700)).filter(Boolean) : [];
-  const context = clean(value.context, 2200) || paragraphs.join('\n\n');
+  const question = rich ? generatedQuestion(value) : policyQuestion(value.question);
+  const paragraphs = Array.isArray(value.paragraphs) ? value.paragraphs.slice(0, 4).map(p => clean(p, 1000)).filter(Boolean) : [];
+  const context = paragraphs.join('\n\n') || clean(value.context, 4000);
   const evidence = Array.isArray(value.evidence) ? value.evidence.slice(0, 8).map(item => clean(item, 240)).filter(Boolean) : [];
   const unitEvidence = Object.fromEntries(units.map(unit => [unit,
     Array.isArray(value.unitEvidence?.[unit]) ? value.unitEvidence[unit].slice(0, 3).map(item => clean(item, 240)).filter(Boolean) : []]));
   const tables = Array.isArray(value.tables) ? value.tables.slice(0, 2).map(table => {
     const heading = clean(table?.title, 100);
     const columns = Array.isArray(table?.columns) ? table.columns.slice(0, 4).map(v => clean(v, 50)) : [];
-    const rows = Array.isArray(table?.rows) ? table.rows.slice(0, 6).map(row => Array.isArray(row) ? row.slice(0, columns.length).map(v => clean(String(v), 60)) : []).filter(row => row.length === columns.length) : [];
+    const rows = Array.isArray(table?.rows) ? table.rows.slice(0, 8).map(row => Array.isArray(row) ? row.slice(0, columns.length).map(v => clean(String(v), 60)) : []).filter(row => row.length === columns.length) : [];
     return heading && columns.length >= 2 && rows.length >= 2 ? { title: heading, columns, rows } : null;
   }).filter(Boolean) : [];
-  const diagram = value.diagram && typeof value.diagram === 'object' ? {
-    title: clean(value.diagram.title, 100),
-    unit: clean(value.diagram.unit, 40),
-    labels: Array.isArray(value.diagram.labels) ? value.diagram.labels.slice(0, 6).map(v => clean(v, 35)) : [],
-    values: Array.isArray(value.diagram.values) ? value.diagram.values.slice(0, 6).map(v => Number(v)) : []
-  } : null;
-  const validDiagram = diagram && diagram.title && diagram.labels.length >= 2 && diagram.labels.length === diagram.values.length && diagram.values.every(v => Number.isFinite(v) && v >= 0 && v <= 1000000);
+  let diagram = null;
+  if (value.diagram?.type === 'economic' && ['negative_externality_production', 'positive_externality_consumption', 'supply_demand'].includes(value.diagram.template)) {
+    diagram = { type: 'economic', template: value.diagram.template, title: clean(value.diagram.title, 100),
+      xLabel: clean(value.diagram.xLabel, 50), yLabel: clean(value.diagram.yLabel, 50) };
+    if (!diagram.title || !diagram.xLabel || !diagram.yLabel) diagram = null;
+  } else if (value.diagram && typeof value.diagram === 'object') {
+    const bar = { type: 'bar', title: clean(value.diagram.title, 100), unit: clean(value.diagram.unit, 40),
+      labels: Array.isArray(value.diagram.labels) ? value.diagram.labels.slice(0, 6).map(v => clean(v, 35)) : [],
+      values: Array.isArray(value.diagram.values) ? value.diagram.values.slice(0, 6).map(v => Number(v)) : [] };
+    if (bar.title && bar.labels.length >= 2 && bar.labels.length === bar.values.length && bar.values.every(v => Number.isFinite(v) && v >= 0 && v <= 1000000)) diagram = bar;
+  }
   if (!units.length || !title || !context || !question || evidence.length < 3) return null;
-  if (rich && (paragraphs.length !== 3 || tables.length !== 2 || !validDiagram || evidence.length < 4 ||
+  const figure = value.figure?.src?.startsWith('assets/policy-dojo/') ? {
+    title: clean(value.figure.title, 120), src: clean(value.figure.src, 120), description: clean(value.figure.description, 350)
+  } : null;
+  if (rich && (paragraphs.length !== 4 || tables.length !== 2 || evidence.length < 4 ||
     units.some(unit => !unitEvidence[unit].length) || /\b(?:tax|tariff|subsidy|subsidies|price ceiling|price floor|interest rate|public investment|cash transfer)\b/i.test(title))) return null;
   return { title, unit: units[0], units, context, question, evidence,
     ...(rich ? { unitEvidence } : {}),
     ...(paragraphs.length ? { paragraphs } : {}), ...(tables.length ? { tables } : {}),
-    ...(validDiagram ? { diagram } : {}), kind: rich ? 'generated' : clean(value.kind, 30) || 'practice',
+    ...(diagram ? { diagram } : {}), ...(figure?.title && figure.description ? { figure } : {}),
+    kind: rich ? 'generated' : clean(value.kind, 30) || 'practice',
+    ...(rich ? { style: caseStyle } : {}),
     source: rich ? 'AI-generated fictional practice case' : clean(value.source, 150) };
 }
 function completionMessages(body) {
   if (body.action === 'generate') {
     const units = cleanUnits(body);
     if (!units.length || (Array.isArray(body.units) && (body.units.length !== units.length || body.units.length > 3))) return null;
-    return [{ role: 'system', content: `Create an original FICTIONAL economics case for a policy recommendation exercise. Never reproduce a past paper question or claim invented figures are real. Return ONLY JSON with title, units, paragraphs, tables, diagram, evidence, unitEvidence, question. units must contain every selected unit. Write exactly THREE informative paragraphs (50-80 words each) with a specific place, policy problem, institutions, stakeholders, tradeoffs and constraints. Do not name, recommend or hint at a possible solution in the title or case text. Describe existing measures only when necessary as historical facts; do not list policy options. Give students enough clues to identify a policy themselves. For EVERY selected unit, include a distinct economic issue and usable numerical or qualitative evidence in the paragraphs or tables, and repeat 1-3 specific facts under unitEvidence[unit]. For a Micro + Macro case, the market-level mechanism and economy-wide mechanism must both matter; adding unit labels alone is insufficient. Write exactly TWO data tables, each with title, columns (2-4 headings), rows (at least 3 rows of short strings). Include ONE diagram as data: {title,unit,labels:[2-5 short category labels],values:[matching nonnegative numbers]}; choose a simple meaningful bar chart whose figures match the case. Include 4-6 exact case facts in evidence. The question must start exactly "${questionPrefix}" and finish with a clear objective. NEVER ask for a comparison with an alternative policy, justification against another policy, or any second task. Ensure all figures are internally consistent and enough evidence supports three distinct arguments and one limitation.` },
-      { role: 'user', content: JSON.stringify({ selectedUnits: units, task: 'Create a connected case across these units.' }) }];
+    const figureMode = Math.random() < 0.3 ? (units.includes('Micro') && Math.random() < 0.5 ? 'economic' : 'data') : 'none';
+    const restrictOnePolicy = Math.random() < 0.3;
+    return [{ role: 'system', content: `Write ONE original FICTIONAL Paper 3 policy case in the style of the teacher's thirty case studies. Their pattern is: a neutral topic/place title; exactly FOUR connected paragraphs of about 55-85 words each; exactly TWO short, clearly titled data tables; sometimes a relevant figure; then one 10-mark recommendation question. Use a fictional country and consistent invented data. Do not copy an existing case, country, event or wording. Return ONLY JSON with title, units, paragraphs, tables, evidence, unitEvidence, goal, excludedPolicy and optional diagram. Do not return a full question: the server constructs it. goal must be ONE short outcome verb phrase, for example "reduce youth unemployment" or "increase access to reliable water". It must contain only one goal: no "and", "while", "without", policy hint, evaluation instruction, comparison or second task. If restrictOnePolicy is true, excludedPolicy must name ONE plausible policy to exclude, as in "import tariffs"; otherwise it must be empty. The resulting question is "${questionPrefix}{goal}." or "${questionPrefix}{goal} (other than {excludedPolicy})." Each selected unit must be substantively relevant to the same policy problem. A mixed-unit case must use evidence and mechanisms from EVERY selected unit, not just labels. Paragraphs should explain the setting, changes over time, who is affected, and constraints or tradeoffs, using natural exam-source prose. Do not announce the solution or list policies for students to choose. Tables each need title, columns of 2-4 short headings, and 3-6 rows of short strings. Include 4-8 exact case facts in evidence and 1-3 specific facts under unitEvidence for each selected unit. If the requested figure is "data", include diagram {type:"bar",title,unit,labels:[2-5 short labels],values:[matching nonnegative numbers]} matching figures in the case. If it is "economic", include diagram {type:"economic",template:"negative_externality_production" or "positive_externality_consumption" or "supply_demand",title,xLabel,yLabel}, choosing a template that accurately fits the case. If it is "none", omit diagram. All numbers must be consistent; provide enough evidence for three distinct supporting arguments and one supported limitation.` },
+      { role: 'user', content: JSON.stringify({ selectedUnits: units, requestedFigure: figureMode, restrictOnePolicy, task: 'Create a connected fictional case across these units.' }) }];
   }
   const caseData = validCase(body.case);
   const policy = clean(body.policy, 500);
@@ -144,7 +162,7 @@ export function createPolicyDojoHandler(config, { fetch: fetcher = fetch } = {})
       const offset = Number(url.searchParams.get('offset') || 0);
       if (!Number.isInteger(offset) || offset < 0 || offset > 100000) return reply({ error: 'Invalid archive page.' }, 400);
       try {
-        const response = await databaseRequest(`econ_policy_dojo_cases?select=id,created_at,case_data&order=created_at.desc&limit=26&offset=${offset}`);
+        const response = await databaseRequest(`econ_policy_dojo_cases?select=id,created_at,case_data&case_data->>style=eq.${caseStyle}&order=created_at.desc&limit=26&offset=${offset}`);
         if (!response.ok) return reply({ error: 'The case archive is not set up yet.' }, 503);
         const rows = await response.json();
         return reply({ cases: rows.slice(0, 25).map(row => ({ id: row.id, createdAt: row.created_at, case: validCase(row.case_data) })).filter(row => row.case), hasMore: rows.length > 25 });
@@ -165,7 +183,7 @@ export function createPolicyDojoHandler(config, { fetch: fetcher = fetch } = {})
       const permit = await reserve();
       if (permit === false) return reply({ error: 'Today’s shared AI practice allowance has been reached.' }, 429);
       if (permit !== true) return reply({ error: 'The AI practice allowance could not be checked.' }, 503);
-      const completed = await complete(messages, body.action === 'generate' ? 2200 : body.action === 'summary' ? 850 : 550, body.action === 'generate' ? 60000 : 40000);
+      const completed = await complete(messages, body.action === 'generate' ? 3200 : body.action === 'summary' ? 850 : 550, body.action === 'generate' ? 60000 : 40000);
       if (completed.error) return reply({ error: completed.error }, completed.status);
       if (body.action === 'generate') {
         const generated = validCase(completed.value, true);

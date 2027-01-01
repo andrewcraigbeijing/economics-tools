@@ -12,7 +12,7 @@ const { chromium } = require('playwright');
     const body = JSON.parse(route.request().postData());
     sent.push(body);
     const result = body.action === 'generate'
-      ? { id:'new-1', case:{title:'New city',unit:'Micro',units:body.units,kind:'generated',paragraphs:['First paragraph.','Second paragraph.','Third paragraph.'],context:'First paragraph. Second paragraph. Third paragraph.',tables:[{title:'Table A',columns:['Year','Value'],rows:[['1','2'],['2','3']]},{title:'Table B',columns:['Year','Value'],rows:[['1','4'],['2','5']]}],diagram:{title:'Output',unit:'units',labels:['A','B'],values:[3,4]},question:'Using the information provided, recommend a policy to improve outcomes.',evidence:['Rents rose 20%.','Vacancies fell to 1%.','Wages rose 3%.','A fourth fact.']} }
+      ? { id:'new-1', case:{title:'New city',unit:'Micro',units:body.units,kind:'generated',paragraphs:['First paragraph.','Second paragraph.','Third paragraph.','Fourth paragraph.'],context:'First paragraph. Second paragraph. Third paragraph. Fourth paragraph.',tables:[{title:'Table A',columns:['Year','Value'],rows:[['1','2'],['2','3']]},{title:'Table B',columns:['Year','Value'],rows:[['1','4'],['2','5']]}],diagram:{type:'bar',title:'Output',unit:'units',labels:['A','B'],values:[3,4]},question:'Using the information provided and your knowledge of economics, recommend a policy to improve outcomes.',evidence:['Rents rose 20%.','Vacancies fell to 1%.','Wages rose 3%.','A fourth fact.']} }
       : body.action === 'summary'
       ? {summary:{opening:'Introduce protected lanes.',reasons:['Safety fact.','Traffic fact.','Budget fact.'],limitation:'Budget is limited.',judgement:'The safety gains justify a trial.'}}
       : { accepted: !body.message.includes('unsupported'), reply: body.message.includes('unsupported') ? 'Oh, really? Where is your case evidence? Revise it.' : 'Fine. You used case evidence.' };
@@ -22,7 +22,12 @@ const { chromium } = require('playwright');
   if (await page.locator('.study-tool-grid a[href="#policy-dojo"]').count() !== 1) throw Error('Policy Dojo missing from Play');
   await page.locator('.study-tool-grid a[href="#policy-dojo"]').click();
   await page.locator('#dojo-case-select option[value="archive:0"]').waitFor({state:'attached'});
-  if (await page.locator('#dojo-case-select option').count() < 18) throw Error('Past-paper or archive cases missing');
+  if (await page.locator('#dojo-case-select option[value^="built:"]').count() !== 30) throw Error('Teacher cases missing or old cases still listed');
+  if (await page.locator('.dojo-case .dojo-table-wrap').count() !== 2) throw Error('Teacher data tables missing');
+  await page.locator('#dojo-case-select').selectOption('built:10');
+  if (await page.locator('.dojo-source-figure img').count() !== 1) throw Error('Teacher figure missing');
+  if (!await page.locator('.dojo-question').innerText().then(text => text.includes('(other than a tax on single-use packaging)'))) throw Error('Policy restriction missing');
+  await page.locator('#dojo-case-select').selectOption('built:0');
   await page.locator('#dojo-code').fill('class123456');
   await page.locator('#dojo-policy').fill('Build protected cycling lanes across the city.');
   await page.locator('#dojo-start').click();

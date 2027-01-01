@@ -69,3 +69,13 @@ jobs:
           if ! jq -e '.archiveReady == true' <<< "$response" > /dev/null; then
             echo '::warning::Apply the case archive SQL migration to enable shared case generation.'
           fi
+      - name: Check the current shared case archive
+        run: |
+          status=$(curl --silent --show-error --max-time 15 \
+            -H 'Origin: https://andrewcraigbeijing.github.io' \
+            --output /tmp/policy-dojo-cases.json --write-out '%{http_code}' \
+            'https://fvylqvrcgtqoqdyenjce.supabase.co/functions/v1/policy-dojo/cases?offset=0')
+          if [ "$status" != 200 ] || ! jq -e '.cases | type == "array"' /tmp/policy-dojo-cases.json > /dev/null; then
+            echo "::error::Policy Dojo case archive is not readable (HTTP $status)."
+            exit 1
+          fi

@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 import { createPolicyDojoHandler } from '../backend/policy-dojo.mjs';
 
 const origin = 'https://andrewcraigbeijing.github.io';
@@ -14,11 +16,12 @@ const caseData = { title:'A fictional city', unit:'Micro', context:'Bus travel i
 const generated = { title:'Bellmere transport choices', units:['Micro','Macro'], paragraphs:[
   'Bellmere has congested streets and crowded buses while its local economy grows. Investment in roads has not kept pace with travel demand.',
   'A transport survey found that many residents would cycle if protected routes were available. Low-income workers still depend on affordable buses.',
-  'Officials can fund a new transport policy but must weigh congestion relief against its effects on public budgets and low-income travel.'
+  'A new transport project would affect congestion and household journeys. Residents have different travel needs across the city.',
+  'Officials face a limited budget. They want to reduce congestion while considering effects on public finances and low-income travel.'
 ], tables:[
   {title:'Journeys',columns:['Mode','Trips'],rows:[['Car','120'],['Bus','80'],['Cycle','20']]},
   {title:'Budget',columns:['Item','Amount'],rows:[['Transport','15'],['Maintenance','5'],['Tax revenue','20']]}
-], diagram:{title:'Trips by mode',unit:'thousands',labels:['Car','Bus','Cycle'],values:[120,80,20]}, evidence:['Car trips: 120,000.','Bus trips: 80,000.','Cycle trips: 20,000.','Transport budget: 15 million.'], unitEvidence:{Micro:['Many residents would cycle if routes were safe.'],Macro:['Transport spending affects the public budget.']}, question:'Using the information provided and your knowledge of economics, recommend a policy to reduce congestion in Bellmere.' };
+], diagram:{type:'bar',title:'Trips by mode',unit:'thousands',labels:['Car','Bus','Cycle'],values:[120,80,20]}, evidence:['Car trips: 120,000.','Bus trips: 80,000.','Cycle trips: 20,000.','Transport budget: 15 million.'], unitEvidence:{Micro:['Many residents would cycle if routes were safe.'],Macro:['Transport spending affects the public budget.']}, goal:'reduce congestion in Bellmere', excludedPolicy:'', question:'Using the information provided and your knowledge of economics, recommend a policy to reduce congestion in Bellmere.', style:'paper3_30' };
 const request = (body, headers = {}) => new Request('https://project.supabase.co/functions/v1/policy-dojo', {
   method:'POST', headers:{Origin:origin,'Content-Type':'application/json',...headers},body:JSON.stringify(body)
 });
@@ -62,17 +65,22 @@ test('generated cases require rich structure and are saved before returning', as
   assert.equal(response.status,200);
   const data=await response.json();
   assert.equal(data.id,'case-1');
-  assert.equal(data.case.paragraphs.length,3);
+  assert.equal(data.case.paragraphs.length,4);
   assert.equal(data.case.tables.length,2);
   assert.equal(data.case.diagram.labels.length,3);
+  assert.equal(data.case.question,'Using the information provided and your knowledge of economics, recommend a policy to reduce congestion in Bellmere.');
   const stored=JSON.parse(calls.find(c=>c.url.includes('select=id,created_at')).options.body);
   assert.equal(stored.case_data.kind,'generated');
+  assert.equal(stored.case_data.style,'paper3_30');
   assert.ok(!JSON.stringify(stored).includes('class123456'));
 });
 
 test('archive is publicly readable and paginated, but cross-origin reads are blocked',async()=>{
   const fetcher=async url=>{
-    if(url.includes('econ_policy_dojo_cases?select=id,created_at,case_data')) return Response.json([{id:'case-1',created_at:'2026-12-30T00:00:00Z',case_data:generated}]);
+    if(url.includes('econ_policy_dojo_cases?select=id,created_at,case_data')) {
+      assert.match(url,/case_data->>style=eq\.paper3_30/);
+      return Response.json([{id:'case-1',created_at:'2026-12-30T00:00:00Z',case_data:generated}]);
+    }
     throw Error('Unexpected fetch');
   };
   const handler=createPolicyDojoHandler(config,{fetch:fetcher});
@@ -80,6 +88,34 @@ test('archive is publicly readable and paginated, but cross-origin reads are blo
   assert.equal(result.status,200);
   assert.equal((await result.json()).cases[0].case.title,generated.title);
   assert.equal((await handler(new Request('https://project.supabase.co/functions/v1/policy-dojo/cases',{headers:{Origin:'https://other.example'}}))).status,403);
+});
+
+test('teacher case collection contains only thirty complete one-goal cases', () => {
+  const sandbox = { window: {} };
+  vm.runInNewContext(readFileSync(new URL('../policy-dojo-cases.js', import.meta.url), 'utf8'), sandbox);
+  const cases = sandbox.window.ECON_POLICY_CASES;
+  assert.equal(cases.length, 30);
+  assert.equal(cases.filter(item => item.figure).length, 8);
+  for (const item of cases) {
+    assert.equal(item.paragraphs.length, 4, item.title);
+    assert.equal(item.tables.length, 2, item.title);
+    assert.match(item.question, /^Using the information provided and your knowledge of economics, recommend a policy to (?:reduce|increase|improve|limit|protect)/i);
+    assert.doesNotMatch(item.question, /justify|compare|while|and (?:reduce|increase|improve)/i);
+  }
+});
+
+test('generation rejects a question with two goals', async () => {
+  let saved = false;
+  const fetcher = async url => {
+    if (url.includes('econ_policy_dojo_cases?select=id&limit=1')) return Response.json([]);
+    if (url.includes('/rpc/')) return Response.json(true);
+    if (url.includes('api.deepseek.com')) return Response.json({ choices: [{ message: { content: JSON.stringify({ ...generated, goal: 'reduce congestion and increase exports' }) } }] });
+    saved = true;
+    return Response.json([]);
+  };
+  const handler = createPolicyDojoHandler(config, { fetch: fetcher });
+  assert.equal((await handler(request({ action: 'generate', units: ['Micro', 'Macro'] }, access))).status, 502);
+  assert.equal(saved, false);
 });
 
 test('summary requires four accepted stages and returns organized sections',async()=>{
