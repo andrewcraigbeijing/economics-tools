@@ -57,7 +57,7 @@ function policyDojoPage() {
   dojoHistory = [];
   dojoMessages = [];
   dojoSummary = null;
-  const builtIn = window.ECON_POLICY_CASES;
+  const builtIn = [...window.ECON_POLICY_CASES, ...(window.ECON_PAST_POLICY_CASES || [])];
   const archived = [];
   let archiveOffset = 0;
   let archiveHasMore = false;
@@ -70,6 +70,7 @@ function policyDojoPage() {
       <div class="dojo-left">
         <section class="panel"><div class="library-kicker">THE CASE</div>
           <label for="dojo-case-select">Choose a practice case</label><select id="dojo-case-select"></select>
+          <div id="dojo-archive-picker" hidden><label for="dojo-archive-select">Shared AI-generated cases</label><select id="dojo-archive-select"></select></div>
           <div class="dojo-archive-tools"><button id="dojo-more" class="secondary" hidden>Show more saved cases</button><span id="dojo-archive-count" class="saved" role="status">Loading shared cases…</span></div>
           <fieldset class="dojo-unit-filter"><legend>Include units in a new AI case</legend><div class="flash-unit-buttons">${['Micro','Macro','Global'].map(unit=>`<button type="button" data-dojo-unit="${unit}" aria-pressed="${unit==='Micro'}">${unit}</button>`).join('')}</div><p>Choose one or combine units for a connected case.</p></fieldset>
           <div class="dojo-generate"><button id="dojo-generate" class="secondary">Generate and save a new case</button></div>
@@ -83,6 +84,7 @@ function policyDojoPage() {
       </div>
     </section>`;
   const caseSelect = app.querySelector('#dojo-case-select');
+  const archiveSelect = app.querySelector('#dojo-archive-select');
   const caseContent = app.querySelector('#dojo-case-content');
   const policyInput = app.querySelector('#dojo-policy');
   const start = app.querySelector('#dojo-start');
@@ -95,13 +97,19 @@ function policyDojoPage() {
   const more = app.querySelector('#dojo-more');
 
   function populateCases(selected = caseSelect.value || 'built:0') {
-    caseSelect.innerHTML = `<optgroup label="Thirty Paper 3 practice cases">${builtIn.map((item,index)=>`<option value="built:${index}">${esc(item.units.join(' + '))} · ${esc(item.title)}</option>`).join('')}</optgroup>${archived.length?`<optgroup label="New shared AI cases">${archived.map((item,index)=>`<option value="archive:${index}">${esc(item.case.units.join(' + '))} · ${esc(item.case.title)}</option>`).join('')}</optgroup>`:''}${generatedCase?`<option value="generated">Current AI case · ${esc(generatedCase.title)}</option>`:''}`;
+    caseSelect.innerHTML = `<optgroup label="Thirty Paper 3 practice cases">${window.ECON_POLICY_CASES.map((item,index)=>`<option value="built:${index}">${esc(item.units.join(' + '))} · ${esc(item.title)}</option>`).join('')}</optgroup><optgroup label="Adapted past paper questions">${(window.ECON_PAST_POLICY_CASES || []).map((item,index)=>`<option value="built:${window.ECON_POLICY_CASES.length+index}">${esc(item.units.join(' + '))} · ${esc(item.title)}</option>`).join('')}</optgroup>${generatedCase?`<option value="generated">Current AI case · ${esc(generatedCase.title)}</option>`:''}`;
     if (caseSelect.querySelector(`option[value="${CSS.escape(selected)}"]`)) caseSelect.value = selected;
     else caseSelect.value = 'built:0';
   }
+  function populateArchiveCases() {
+    const selected = archiveSelect.value;
+    archiveSelect.innerHTML = `<option value="">Choose a shared AI case</option>${archived.map((item,index)=>`<option value="archive:${index}">${esc(item.case.units.join(' + '))} · ${esc(item.case.title)}</option>`).join('')}`;
+    if (archiveSelect.querySelector(`option[value="${CSS.escape(selected)}"]`)) archiveSelect.value = selected;
+    app.querySelector('#dojo-archive-picker').hidden = archived.length === 0;
+  }
   function renderCase() {
     const paragraphs = dojoCase.paragraphs?.length ? dojoCase.paragraphs : [dojoCase.context];
-    const label = dojoCase.kind === 'generated' ? 'AI-generated fictional case' : 'Fictional Paper 3 practice case';
+    const label = dojoCase.kind === 'generated' ? 'AI-generated fictional case' : dojoCase.kind === 'past-paper' ? 'Adapted past paper question' : 'Fictional Paper 3 practice case';
     const figure = /^assets\/policy-dojo\/case-\d\d\.png$/.test(dojoCase.figure?.src || '') ? `<figure class="dojo-source-figure"><figcaption>${esc(dojoCase.figure.title)}</figcaption><a href="${esc(dojoCase.figure.src)}" target="_blank" rel="noopener"><img src="${esc(dojoCase.figure.src)}" alt="${esc(dojoCase.figure.description)}"><span>Open figure full size</span></a></figure>` : '';
     caseContent.innerHTML = `<article class="dojo-case"><span class="tag">${esc((dojoCase.units||[dojoCase.unit]).join(' + '))} · ${label}</span><h2>${esc(dojoCase.title)}</h2>${paragraphs.map(p=>`<p>${esc(p)}</p>`).join('')}${(dojoCase.tables||[]).map(dojoTable).join('')}${figure}${dojoBarChart(dojoCase.diagram)}<p class="dojo-question">${esc(dojoQuestion(dojoCase.question))}</p>${dojoCase.source?`<p class="flash-source">${esc(dojoCase.source)}</p>`:''}</article>`;
   }
@@ -144,11 +152,10 @@ function policyDojoPage() {
       const response = await fetch(policyDojoEndpoint()+'/cases?offset='+archiveOffset, { credentials:'omit', signal:AbortSignal.timeout(15000) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Could not load saved cases.');
-      const selected = caseSelect.value;
       for (const item of result.cases) if (!archived.some(existing=>existing.id===item.id)) archived.push(item);
       archiveOffset += result.cases.length;
       archiveHasMore = result.hasMore;
-      populateCases(selected);
+      populateArchiveCases();
       more.hidden = !archiveHasMore;
       app.querySelector('#dojo-archive-count').textContent = `${archived.length} saved AI ${archived.length===1?'case':'cases'} loaded`;
     } catch(error) { app.querySelector('#dojo-archive-count').textContent = error.message; }
@@ -167,8 +174,13 @@ function policyDojoPage() {
   }
   caseSelect.onchange = () => {
     if (caseSelect.value === 'generated') dojoCase = generatedCase;
-    else if (caseSelect.value.startsWith('archive:')) dojoCase = archived[Number(caseSelect.value.slice(8))].case;
     else dojoCase = builtIn[Number(caseSelect.value.slice(6))];
+    archiveSelect.value = '';
+    resetDebate();
+  };
+  archiveSelect.onchange = () => {
+    if (!archiveSelect.value) return;
+    dojoCase = archived[Number(archiveSelect.value.slice(8))].case;
     resetDebate();
   };
   more.onclick = loadArchive;
@@ -221,6 +233,8 @@ function policyDojoPage() {
       archived.unshift({ id:result.id, createdAt:result.createdAt, case:result.case });
       archiveOffset++;
       populateCases('generated');
+      populateArchiveCases();
+      archiveSelect.value = '';
       resetDebate();
       app.querySelector('#dojo-archive-count').textContent = `${archived.length} saved AI cases loaded`;
       status.textContent = 'New case saved to the shared archive. Check its figures and logic before using it.';

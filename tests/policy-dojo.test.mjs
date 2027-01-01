@@ -104,6 +104,17 @@ test('teacher case collection contains only thirty complete one-goal cases', () 
   }
 });
 
+test('adapted past paper set remains available with single-goal questions', () => {
+  const sandbox = { window: {} };
+  vm.runInNewContext(readFileSync(new URL('../policy-dojo-past-paper-data.js', import.meta.url), 'utf8'), sandbox);
+  const cases = sandbox.window.ECON_PAST_POLICY_CASES;
+  assert.equal(cases.length, 8);
+  for (const item of cases) {
+    assert.match(item.question, /^Using the information provided and your knowledge of economics, recommend a policy to /);
+    assert.doesNotMatch(item.question, /while|without|compare|justify/i);
+  }
+});
+
 test('generation rejects a question with two goals', async () => {
   let saved = false;
   const fetcher = async url => {
